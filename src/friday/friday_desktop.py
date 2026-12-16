@@ -71,10 +71,11 @@ _STOP = re.compile(
 )
 # ponytail: speech-to-text spellings of "Friday"; add more here if it misses you.
 _FRIDAY = r"(friday|fri day|fry day|frida)"
-_WAKE_PREFIX = re.compile(r"^\W*(hey|hi|he|okay|ok)?\W*" + _FRIDAY + r"\b\W*", re.I)
+_GREET = r"(hey|hi|high|hai|hay|he|okay|ok)"  # Whisper often writes "Hi" as "High"
+_WAKE_PREFIX = re.compile(r"^\W*" + _GREET + r"?\W*" + _FRIDAY + r"\b\W*", re.I)
 # "Friday" is also a weekday, so it only wakes at the start of the burst or after hey/ok:
 # "Friday, what's the time" or "uh, hey Friday" wake; "see you on Friday" doesn't.
-_WAKE_ANY = re.compile(r"(?:^\W*|\b(?:hey|hi|okay|ok)\W+)" + _FRIDAY + r"\b", re.I)
+_WAKE_ANY = re.compile(r"(?:^\W*|\b" + _GREET + r"\W+)" + _FRIDAY + r"\b", re.I)
 _STT_HINTS = "Friday, bug bounty, recon, scope, findings, Telegram, Gmail, calendar, reminder, YouTube, Chrome."
 _VIRTUAL = re.compile(
     r"virtual|oculus|vad|stereo mix|sound mapper|hands-free|cable|voicemeeter", re.I
@@ -518,6 +519,13 @@ def list_mics() -> list[str]:
 
 # "Learn my voice" opens the voice setup in the window (recording there, never by ear:
 # by ear it learned Friday's own prompts). The server answers it and "forget my voice".
+# "Open your dashboard / tab", "show me the HUD": not "open a new tab" (that is Chrome's).
+_SHOW = re.compile(
+    r"\b(open|show|bring up|pull up|display)\b.{0,20}?"
+    r"(\b(your|friday'?s)\s+(dashboard|hud|tab|panel|screen|window|page|details)"
+    r"|\b(dashboard|hud)\b)",
+    re.I,
+)
 _LEARN = re.compile(r"\b(learn|train on|record|set up|remember) my voice\b", re.I)
 
 
@@ -654,6 +662,12 @@ class Ears:
                     "speaking" if mouth.speaking else "follow" if follow else "idle"
                 )
 
+    def _greet(self) -> None:
+        """Just "Hey Friday": answer and bring up the dashboard, like J.A.R.V.I.S."""
+        open_hud()
+        self.app.mouth.say("Yes, sir?")
+        self.app.conversing = True
+
     def _hear(self, stream, stt, frames, noise, wake_word: bool) -> None:
         s = self.app.s
         start = last_voice = time.time()
@@ -670,8 +684,7 @@ class Ears:
             if not voiced and time.time() - start > 5:
                 self.app.set_state("idle")
                 if wake_word:
-                    self.app.mouth.say("Yes, sir?")
-                    self.app.conversing = True
+                    self._greet()
                 return
         audio = np.concatenate(frames).astype(np.float32) / 32768.0
         self.app.set_state("thinking")
@@ -689,8 +702,7 @@ class Ears:
         log.info("Heard: %s", text[:200])
         if not text or _HALLUCINATION.match(text):
             if wake_word:
-                self.app.mouth.say("Yes, sir?")
-                self.app.conversing = True
+                self._greet()
             return
         if not voice_id.is_owner(audio):
             log.info("Ignored: not the owner's voice")
@@ -705,6 +717,11 @@ class Ears:
             self.app.conversing = False
             return
         self.app.conversing = True
+        if _SHOW.search(text):
+            open_hud()
+            self.app.set_state("idle")
+            self.app.mouth.say("Here you are, sir.")
+            return
         threading.Thread(target=self.app.brain.ask, args=(text,), daemon=True).start()
 
 
@@ -725,8 +742,36 @@ EDGE = next(
 )
 
 
+def _focus_hud() -> bool:
+    """Bring an open HUD window (page title "Friday") to the front. False if there is none."""
+    u = ctypes.windll.user32
+    found: list[int] = []
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    def each(hwnd, _):
+        title, cls = ctypes.create_unicode_buffer(80), ctypes.create_unicode_buffer(40)
+        u.GetWindowTextW(hwnd, title, 80)
+        u.GetClassNameW(hwnd, cls, 40)
+        # Chromium windows only: Edge in app mode shows just the page title
+        if (
+            cls.value == "Chrome_WidgetWin_1"
+            and title.value.split(" - ")[0] == "Friday"
+        ):
+            found.append(hwnd)
+        return True
+
+    u.EnumWindows(each, 0)
+    for hwnd in found[:1]:
+        u.ShowWindow(ctypes.c_void_p(hwnd), 9)  # SW_RESTORE: un-minimise
+        # Windows stops background apps from stealing focus; SwitchToThisWindow is allowed.
+        u.SwitchToThisWindow(ctypes.c_void_p(hwnd), True)
+    return bool(found)
+
+
 def open_hud() -> None:
-    """Open the HUD in its own app window (no tabs, no address bar) once the web server is up."""
+    """Show the HUD: bring an open window forward, or open one (no tabs, no address bar)."""
+    if _focus_hud():
+        return
 
     def go():
         # Wait for Friday's own HUD. Another app (e.g. a different vite site) may hold
@@ -1153,6 +1198,19 @@ if __name__ == "__main__":
             "thank you for the help"
         )
         assert _STOP.match("stop") and not _STOP.match("stop the music")
+        assert _WAKE_PREFIX.sub("", "High Friday.").strip() == ""
+        assert _WAKE_ANY.search("Hai Friday") and not _WAKE_ANY.search("Night Friday")
+        assert all(
+            _SHOW.search(t)
+            for t in (
+                "Could you open your tab?",
+                "show me the dashboard",
+                "open the HUD",
+            )
+        )
+        assert not any(
+            _SHOW.search(t) for t in ("open a new tab in Chrome", "open YouTube")
+        )
         print("mic:", pick_mic(""), list_mics())
         print("desktop checks ok")
     else:
