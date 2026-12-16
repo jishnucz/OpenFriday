@@ -180,6 +180,7 @@ def test_friday_brain_default_wiring_includes_optional_modules(monkeypatch) -> N
     """Default configuration retains desktop_control and bugbounty."""
     from friday.server import friday_brain
 
+    monkeypatch.setattr(sys, "platform", "win32")  # desktop control is Windows-only
     monkeypatch.delenv("FRIDAY_DISABLE_DESKTOP_CONTROL", raising=False)
     monkeypatch.delenv("FRIDAY_DISABLE_BUGBOUNTY", raising=False)
 
@@ -202,6 +203,7 @@ def test_browser_devtools_presses_real_f12_when_desktop_control_on(monkeypatch) 
     from friday.server import browser_control
 
     monkeypatch.setattr(browser_control, "_last_f12", 0.0)
+    monkeypatch.setattr(sys, "platform", "win32")  # desktop control is Windows-only
     monkeypatch.delenv("FRIDAY_DISABLE_DESKTOP_CONTROL", raising=False)
     pressed: list[str] = []
     fake_desktop = SimpleNamespace(focus=lambda hwnd: True, press=pressed.append)
@@ -220,3 +222,15 @@ def test_browser_devtools_presses_real_f12_when_desktop_control_on(monkeypatch) 
     assert result.startswith("Pressed F12")
     assert pressed == ["f12"]
     fake_worker._page.assert_called_once_with()  # brought to front, not relaunched
+
+
+def test_desktop_control_is_off_outside_windows(monkeypatch) -> None:
+    """On Linux/macOS the Windows-only module must not load, or every tool breaks."""
+    from friday.server import friday_brain
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.delenv("FRIDAY_DISABLE_DESKTOP_CONTROL", raising=False)
+    assert not friday_brain.desktop_control_enabled()
+    assert "friday.server.desktop_control" not in {
+        m.__name__ for m in friday_brain._modules()
+    }

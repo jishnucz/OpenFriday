@@ -374,13 +374,18 @@ _CAL_CACHE: dict[str, Any] = {"at": 0.0, "cal": None}
 
 
 def _calendar() -> Any:
-    import icalendar
-
     url = os.environ.get("GOOGLE_CALENDAR_ICS", "").strip()
     if not url.startswith("https://"):
         raise RuntimeError(
             "Calendar isn't connected yet: add GOOGLE_CALENDAR_ICS (the secret iCal address) to cloud-keys.env"
         )
+    try:  # optional libraries (friday-desktop extra): checked after the setup message
+        import icalendar
+        import recurring_ical_events  # noqa: F401
+    except ImportError as exc:
+        raise RuntimeError(
+            "Calendar needs the friday-desktop extra: uv sync --extra friday-desktop"
+        ) from exc
     if time.time() - _CAL_CACHE["at"] > 300:
         r = httpx.get(url, timeout=20, follow_redirects=True)
         r.raise_for_status()
@@ -401,12 +406,13 @@ def _day(raw: str | None) -> date:
 
 
 def calendar_events(day: str | None = "today", days: int = 1) -> list[dict[str, str]]:
+    cal = _calendar()  # first: it explains a missing calendar or library
     import recurring_ical_events
 
     start = datetime.combine(_day(day), datetime.min.time()).astimezone()
     end = start + timedelta(days=max(1, min(int(days or 1), 7)))
     out = []
-    for ev in recurring_ical_events.of(_calendar()).between(start, end):
+    for ev in recurring_ical_events.of(cal).between(start, end):
         s = ev.get("DTSTART").dt
         all_day = not isinstance(s, datetime)
         when = s if all_day else s.astimezone()

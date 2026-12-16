@@ -16,6 +16,7 @@ import logging
 import os
 import re
 import smtplib
+import sys
 import time
 from datetime import datetime
 from email.header import decode_header, make_header
@@ -431,7 +432,10 @@ def _env_disabled(name: str) -> bool:
 
 
 def desktop_control_enabled() -> bool:
-    return not _env_disabled("FRIDAY_DISABLE_DESKTOP_CONTROL")
+    # Windows-only (user32 mouse and keyboard); elsewhere importing it breaks every tool.
+    return sys.platform == "win32" and not _env_disabled(
+        "FRIDAY_DISABLE_DESKTOP_CONTROL"
+    )
 
 
 def _bugbounty_enabled() -> bool:

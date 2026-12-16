@@ -569,3 +569,17 @@ def test_help_lists_commands():
             "Here's some of what I can do"
         )
     assert friday_brain._instant("t", "help me write an email to my boss") is None
+
+
+def test_calendar_without_the_optional_libraries(monkeypatch):
+    """A minimal install (no friday-desktop extra) gets setup advice, not a crash."""
+    import sys
+
+    monkeypatch.setitem(sys.modules, "icalendar", None)  # None makes import fail
+    monkeypatch.setitem(sys.modules, "recurring_ical_events", None)
+    monkeypatch.delenv("GOOGLE_CALENDAR_ICS", raising=False)
+    with pytest.raises(RuntimeError, match="isn't connected"):
+        life_tools.meetings_between(datetime.now(), datetime.now())
+    monkeypatch.setenv("GOOGLE_CALENDAR_ICS", "https://example.com/cal.ics")
+    with pytest.raises(RuntimeError, match="friday-desktop extra"):
+        assistant_tools.calendar_events()

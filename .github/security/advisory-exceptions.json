@@ -41,19 +41,6 @@
       "expires": "2027-01-11"
     },
     {
-      "lockfile": "uv.lock",
-      "package": "setuptools",
-      "version": "80.10.2",
-      "advisories": [
-        "GHSA-h35f-9h28-mq5c",
-        "GHSA-xmj3-9gf7-h52w",
-        "PYSEC-2026-3447"
-      ],
-      "reason": "vLLM releases 0.32 through 0.35 still require Setuptools below 81 on Python 3.12+. These findings affect source-distribution construction and the legacy Windows wheel installer. Friday does not expose either API to untrusted archives; its build uses isolated Hatch/Maturin tooling. Forcing Setuptools 84 would violate the upstream GPU package requirements. Re-review this build-tool exception before expiry.",
-      "upstream": "https://pypi.org/pypi/vllm/0.32.0/json",
-      "expires": "2027-03-10"
-    },
-    {
       "lockfile": "frontend/src-tauri/Cargo.lock",
       "package": "proc-macro-error",
       "version": "1.0.4",

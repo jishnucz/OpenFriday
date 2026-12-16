@@ -413,12 +413,13 @@ _MEET_LINK = re.compile(
 
 def meetings_between(start: datetime, end: datetime) -> list[dict[str, Any]]:
     """Timed calendar events starting in [start, end), with any video-call link."""
-    import recurring_ical_events
-
     from friday.server.assistant_tools import _calendar
 
+    cal = _calendar()  # first: it explains a missing calendar or library
+    import recurring_ical_events
+
     out = []
-    for ev in recurring_ical_events.of(_calendar()).between(start, end):
+    for ev in recurring_ical_events.of(cal).between(start, end):
         s = ev.get("DTSTART").dt
         if (
             not isinstance(s, datetime)
