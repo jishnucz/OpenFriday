@@ -95,7 +95,7 @@ class TestOptimizeConfig:
     """Tests for OptimizeConfig in FridayConfig."""
 
     def test_optimize_config_in_friday_config(self):
-        from friday.core.config import OptimizeConfig, FridayConfig
+        from friday.core.config import FridayConfig, OptimizeConfig
 
         cfg = FridayConfig()
         assert isinstance(cfg.optimize, OptimizeConfig)

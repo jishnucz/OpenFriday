@@ -11,11 +11,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from tests.channels.channel_test_helpers import make_common_channel_tests
 from friday.channels._stubs import ChannelStatus
 from friday.channels.discord_channel import DiscordChannel
 from friday.core.events import EventBus, EventType
 from friday.core.registry import ChannelRegistry
+from tests.channels.channel_test_helpers import make_common_channel_tests
 
 
 @pytest.fixture(autouse=True)

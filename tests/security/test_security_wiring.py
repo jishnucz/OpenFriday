@@ -7,8 +7,8 @@ from unittest.mock import MagicMock
 from friday.agents._stubs import AgentResult, ToolUsingAgent
 from friday.core.config import (
     CapabilitiesConfig,
-    SecurityConfig,
     FridayConfig,
+    SecurityConfig,
 )
 from friday.core.events import EventBus
 from friday.core.registry import AgentRegistry

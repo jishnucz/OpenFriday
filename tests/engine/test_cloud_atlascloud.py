@@ -16,7 +16,6 @@ from unittest import mock
 
 import pytest
 
-from tests.engine.conftest import CLOUD_KEY_ENV_VARS
 from friday.core.registry import EngineRegistry
 from friday.core.types import Message, Role
 from friday.engine._base import EngineConnectionError
@@ -33,6 +32,7 @@ from friday.engine.cloud import (
 )
 from friday.intelligence.model_catalog import BUILTIN_MODELS
 from friday.server import cloud_router
+from tests.engine.conftest import CLOUD_KEY_ENV_VARS
 
 _ALL_CLOUD_KEYS = CLOUD_KEY_ENV_VARS
 
@@ -333,12 +333,9 @@ class TestAtlasCloudGenerate:
             [Message(role=Role.USER, content="Hi")], model=_DEFAULT_MODEL
         )
 
+        # Flat internal shape shared by every engine (#1088).
         assert result["tool_calls"] == [
-            {
-                "id": "call_1",
-                "type": "function",
-                "function": {"name": "search", "arguments": '{"q":"x"}'},
-            }
+            {"id": "call_1", "name": "search", "arguments": '{"q":"x"}'}
         ]
 
 

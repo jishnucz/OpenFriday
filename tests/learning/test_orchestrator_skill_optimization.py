@@ -65,9 +65,9 @@ class TestOrchestratorRunSkillTrigger:
 
     def _make_config(self, *, auto_optimize: bool):
         from friday.core.config import (
+            FridayConfig,
             LearningConfig,
             SkillsLearningConfig,
-            FridayConfig,
         )
 
         cfg = FridayConfig()

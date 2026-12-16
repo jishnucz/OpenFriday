@@ -545,9 +545,9 @@ class TestSkillManagerOverlayLoading:
         from unittest.mock import patch
 
         from friday.core.config import (
+            FridayConfig,
             LearningConfig,
             SkillsLearningConfig,
-            FridayConfig,
         )
         from friday.core.events import EventBus
         from friday.skills.manager import SkillManager

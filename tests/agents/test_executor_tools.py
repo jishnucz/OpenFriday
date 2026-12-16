@@ -9,8 +9,6 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from tests.agents.fake_engine import FakeEngine
-from tests.agents.scenario_harness import FakeSystem
 from friday.agents._stubs import AgentResult
 from friday.agents.executor import AgentExecutor
 from friday.agents.manager import AgentManager
@@ -21,6 +19,8 @@ from friday.core.events import EventBus, EventType
 from friday.core.registry import AgentRegistry, ToolRegistry
 from friday.core.types import Role, ToolResult
 from friday.tools._stubs import BaseTool, ToolSpec
+from tests.agents.fake_engine import FakeEngine
+from tests.agents.scenario_harness import FakeSystem
 
 
 class _CapturingToolAgent:

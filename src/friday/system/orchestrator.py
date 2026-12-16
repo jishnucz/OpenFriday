@@ -355,9 +355,12 @@ class QueryOrchestrator:
                     from friday.tools.llm_tool import LLMTool
 
                     tools.append(LLMTool(s.engine, model=s.model))
-                elif name in {"file_read", "file_write"} and ToolRegistry.contains(
-                    name
-                ):
+                elif name in {
+                    "file_read",
+                    "file_write",
+                    "apply_patch",
+                    "browser_screenshot",
+                } and ToolRegistry.contains(name):
                     from friday.tools._paths import file_tool_kwargs
 
                     tools.append(

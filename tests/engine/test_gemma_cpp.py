@@ -343,7 +343,7 @@ class TestGemmaCppDiscovery:
         assert _HOST_MAP["gemma_cpp"] is None
 
     def test_make_engine_passes_config(self) -> None:
-        from friday.core.config import GemmaCppEngineConfig, FridayConfig
+        from friday.core.config import FridayConfig, GemmaCppEngineConfig
         from friday.core.registry import EngineRegistry
         from friday.engine._discovery import _make_engine
         from friday.engine.gemma_cpp import GemmaCppEngine

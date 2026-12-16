@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 import friday.security.scanner as scanner_module
-from friday.core.config import CapabilitiesConfig, SecurityConfig, FridayConfig
+from friday.core.config import CapabilitiesConfig, FridayConfig, SecurityConfig
 from friday.core.events import EventBus
 from friday.security import SecurityContext, setup_security
 

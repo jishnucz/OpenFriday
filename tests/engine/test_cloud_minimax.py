@@ -7,7 +7,6 @@ from unittest import mock
 
 import pytest
 
-from tests.engine.conftest import CLOUD_KEY_ENV_VARS
 from friday.core.registry import EngineRegistry
 from friday.core.types import Message, Role
 from friday.engine._base import EngineConnectionError
@@ -19,6 +18,7 @@ from friday.engine.cloud import (
     estimate_cost,
 )
 from friday.intelligence.model_catalog import BUILTIN_MODELS
+from tests.engine.conftest import CLOUD_KEY_ENV_VARS
 
 
 def _make_cloud_engine(monkeypatch: pytest.MonkeyPatch) -> CloudEngine:

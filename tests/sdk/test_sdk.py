@@ -8,7 +8,7 @@ import pytest
 
 import friday
 from friday.core.config import FridayConfig
-from friday.sdk import MemoryHandle, Friday
+from friday.sdk import Friday, MemoryHandle
 
 
 def _make_engine(content="Hello from SDK"):

@@ -9,7 +9,7 @@ import pytest
 from click.testing import CliRunner
 
 from friday.cli import cli
-from friday.core.config import SkillSourceConfig, FridayConfig
+from friday.core.config import FridayConfig, SkillSourceConfig
 from friday.skills.sources.github import GitHubResolver
 from friday.skills.sources.hermes import HermesResolver
 from friday.skills.sources.openclaw import OpenClawResolver

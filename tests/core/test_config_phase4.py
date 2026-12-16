@@ -5,9 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 from friday.core.config import (
+    FridayConfig,
     HardwareInfo,
     LearningConfig,
-    FridayConfig,
     generate_default_toml,
     load_config,
 )

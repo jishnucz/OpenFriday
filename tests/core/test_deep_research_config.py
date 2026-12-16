@@ -8,8 +8,8 @@ import pytest
 
 from friday.core.config import (
     DeepResearchConfig,
-    HardwareInfo,
     FridayConfig,
+    HardwareInfo,
     generate_default_toml,
     load_config,
     validate_config_key,

@@ -35,7 +35,7 @@ def test_get_memory_backend_returns_backend_even_when_empty(
     which is the kind of ambiguity that leads to silent grounding
     failures downstream.
     """
-    from friday.core.config import MemoryConfig, FridayConfig
+    from friday.core.config import FridayConfig, MemoryConfig
     from friday.core.registry import MemoryRegistry
     from friday.tools.storage.sqlite import SQLiteMemory
 
@@ -61,7 +61,7 @@ def test_get_memory_backend_returns_backend_with_docs(
     monkeypatch,
 ):
     """_get_memory_backend returns a backend when docs exist."""
-    from friday.core.config import MemoryConfig, FridayConfig
+    from friday.core.config import FridayConfig, MemoryConfig
     from friday.core.registry import MemoryRegistry
     from friday.tools.storage.sqlite import SQLiteMemory
 

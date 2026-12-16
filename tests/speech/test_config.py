@@ -1,6 +1,6 @@
 """Tests for speech configuration."""
 
-from friday.core.config import SpeechConfig, FridayConfig
+from friday.core.config import FridayConfig, SpeechConfig
 
 
 def test_speech_config_defaults():

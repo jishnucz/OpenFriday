@@ -137,7 +137,7 @@ class TestSkillSearchCommand:
         assert result.exit_code == 0
 
     def test_search_no_sources_configured(self) -> None:
-        from friday.core.config import SkillsConfig, FridayConfig
+        from friday.core.config import FridayConfig, SkillsConfig
 
         cfg = FridayConfig()
         cfg.skills = SkillsConfig(sources=[])
@@ -150,9 +150,9 @@ class TestSkillSearchCommand:
         from pathlib import Path as _P
 
         from friday.core.config import (
+            FridayConfig,
             SkillsConfig,
             SkillSourceConfig,
-            FridayConfig,
         )
         from friday.skills.sources.base import ResolvedSkill
 
@@ -210,6 +210,51 @@ class TestSkillSyncCommand:
         result = CliRunner().invoke(cli, ["skill", "sync", "--help"])
         assert result.exit_code == 0
 
+    def test_sync_reports_blocking_and_nonblocking_scan_results(self, tmp_path):
+        from friday.skills.importer import ImportResult, SkillImporter
+        from friday.skills.sources.base import ResolvedSkill
+
+        class FakeResolver:
+            def sync(self):
+                return None
+
+            def list_skills(self):
+                return [
+                    ResolvedSkill(
+                        name=name,
+                        source="hermes",
+                        path=tmp_path,
+                        category="testing",
+                        description="Test skill",
+                        commit="fixture",
+                    )
+                    for name in ("blocked", "installed")
+                ]
+
+        results = [
+            ImportResult(
+                success=False,
+                requires_confirmation=True,
+                injection_findings=["high:fixture"],
+                warnings=["Refused after the skill scan."],
+            ),
+            ImportResult(
+                success=True,
+                injection_findings=["medium:fixture"],
+                warnings=["Review the skill scan warning."],
+            ),
+        ]
+        with (
+            patch("friday.cli.skill_cmd._get_resolver", return_value=FakeResolver()),
+            patch.object(SkillImporter, "import_skill", side_effect=results),
+        ):
+            result = CliRunner().invoke(cli, ["skill", "sync", "hermes"])
+
+        assert result.exit_code == 0, result.output
+        assert "blocked: Refused after the skill scan." in result.output
+        assert "installed: Review the skill scan warning." in result.output
+        assert "Imported 1/2 skills" in result.output
+
 
 class TestSkillSourcesCommand:
     def test_sources_help(self) -> None:
@@ -220,9 +265,9 @@ class TestSkillSourcesCommand:
         from unittest.mock import patch
 
         from friday.core.config import (
+            FridayConfig,
             SkillsConfig,
             SkillSourceConfig,
-            FridayConfig,
         )
 
         cfg = FridayConfig()

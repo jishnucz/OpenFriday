@@ -12,7 +12,7 @@ from friday.core.config import FridayConfig, load_config
 from friday.core.events import EventBus
 from friday.core.types import Message, Role
 from friday.engine._discovery import get_engine
-from friday.system import SystemBuilder, FridaySystem
+from friday.system import FridaySystem, SystemBuilder
 from friday.telemetry.instrumented_engine import InstrumentedEngine
 from friday.telemetry.store import TelemetryStore
 

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from friday.core.config import (
     AgentConfig,
+    FridayConfig,
     HardwareInfo,
     ServerConfig,
-    FridayConfig,
     generate_default_toml,
 )
 

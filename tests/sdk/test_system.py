@@ -9,7 +9,7 @@ import pytest
 
 from friday.core.config import FridayConfig
 from friday.core.events import EventBus
-from friday.system import SystemBuilder, FridaySystem
+from friday.system import FridaySystem, SystemBuilder
 
 
 class TestFridaySystem:
@@ -361,7 +361,7 @@ class TestSystemBuilder:
         assert builder._traces is False
 
     def test_import_works(self):
-        from friday.system import SystemBuilder, FridaySystem
+        from friday.system import FridaySystem, SystemBuilder
 
         assert FridaySystem is not None
         assert SystemBuilder is not None
