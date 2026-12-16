@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/friday-banner.png" alt="Open Friday: the glowing red neural orb next to the word FRIDAY" width="820">
+<img src="assets/friday-orb.webp" alt="Friday's gold neural orb moving through its states: standby, listening, thinking, using a tool and speaking" width="300">
 
 # Open Friday
 
@@ -18,7 +18,9 @@ tasks, reminders, money, habits, news, mail and your PC.<br>
 
 [Quick start](#1-install) · [Free API keys](#3-free-nvidia-nemotron-api-key) · [Local LLM](#2-local-llm-ollama) · [Privacy](#privacy-and-security) · [Credits](#credits-openjarvis)
 
-<img src="assets/friday-demo.gif" alt="The Friday neural orb moving through its states: idle, wake word, listening, thinking (easy, normal, hard), using a tool, speaking, done and error" width="560">
+<img src="assets/friday-dashboard.png" alt="The Friday dashboard in the gold theme: the glowing neural orb in the centre, a transcript where Friday plans the day, works out 15% of 2400 and gives the time in London, and a system panel" width="900">
+
+<sub>The holographic dashboard in the Gold theme. Pick from seven colours in Settings → Theme. Every answer shown is real, from a fresh install with demo data.</sub>
 
 </div>
 
@@ -43,7 +45,7 @@ Start Friday and open **Today** beside the clock at `/friday`. The planner reads
 
 Use the task number shown in the planner. **Due** includes overdue tasks. **All open** includes future and undated work. **Done today** lets you reopen a completed task. The planner also shows pending reminders, today’s spending and habits you can check off. A task due date is separate from a timed reminder. The spoken plan covers local records. Ask about your calendar separately.
 
-<img src="assets/friday-today.png" width="320" alt="Today planner with three open tasks, a reminder and a completed habit">
+<img src="assets/friday-today.png" width="360" alt="Today planner in the gold theme: one task due today, one completed, ₹570 spent today, a stretch reminder at 22:12 and reading and workout habits checked off">
 
 ## Why Open Friday
 

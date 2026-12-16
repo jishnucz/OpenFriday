@@ -1192,7 +1192,10 @@ def _check(request: Request, json_body: bool = False) -> None:
     log, reminders or app usage.
     """
     origin = request.headers.get("origin")
-    if origin is not None and origin not in _ALLOWED_ORIGINS:
+    # The HUD this server serves itself (/friday) is same-origin, not CSRF; the Host
+    # check below still refuses any non-local host.
+    same_origin = origin == f"http://{request.headers.get('host', '')}"
+    if origin is not None and origin not in _ALLOWED_ORIGINS and not same_origin:
         raise HTTPException(status_code=403, detail="Origin not allowed")
     host = (request.headers.get("host") or "").lower()
     host = host[: host.find("]") + 1] if host.startswith("[") else host.split(":")[0]

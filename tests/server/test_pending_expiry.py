@@ -44,3 +44,21 @@ def test_recent_question_can_be_approved(approved):
 def test_old_question_is_dropped(approved):
     assert not approved(friday_brain.PENDING_SECONDS + 1)
     assert "c" not in friday_brain._DRAFTS
+
+
+def test_hud_served_by_the_server_itself_is_same_origin():
+    """The HUD the server serves itself reaches its routes; foreign pages don't."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from friday.server import friday_brain
+
+    app = FastAPI()
+    app.include_router(friday_brain.friday_router)
+    own = TestClient(app, base_url="http://127.0.0.1:8765")
+    url = "/v1/friday/events"
+    assert own.get(url, headers={"Origin": "http://127.0.0.1:8765"}).status_code == 200
+    assert own.get(url, headers={"Origin": "http://evil.com"}).status_code == 403
+    rebound = TestClient(app, base_url="http://evil.com:8765")  # DNS rebinding
+    evil = {"Origin": "http://evil.com:8765"}
+    assert rebound.get(url, headers=evil).status_code == 403
