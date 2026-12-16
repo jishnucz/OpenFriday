@@ -1,5 +1,4 @@
 ---
-title: Open Friday
 description: A local-first voice assistant for Windows, built on the OpenJarvis framework.
 search:
   boost: 2
