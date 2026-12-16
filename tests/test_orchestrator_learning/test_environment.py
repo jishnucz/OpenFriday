@@ -4,13 +4,13 @@ from __future__ import annotations
 
 import pytest
 
-from ultron.core.events import EventBus, EventType
-from ultron.core.types import ToolResult
-from ultron.learning.intelligence.orchestrator.environment import (
+from friday.core.events import EventBus, EventType
+from friday.core.types import ToolResult
+from friday.learning.intelligence.orchestrator.environment import (
     OrchestratorEnvironment,
 )
-from ultron.learning.intelligence.orchestrator.types import OrchestratorAction
-from ultron.tools._stubs import BaseTool, ToolSpec
+from friday.learning.intelligence.orchestrator.types import OrchestratorAction
+from friday.tools._stubs import BaseTool, ToolSpec
 
 # -- Mock tool ---------------------------------------------------------------
 

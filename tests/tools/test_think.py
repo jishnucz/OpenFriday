@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ultron.tools.think import ThinkTool
+from friday.tools.think import ThinkTool
 
 
 class TestThinkTool:

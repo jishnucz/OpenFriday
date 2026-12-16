@@ -1,12 +1,12 @@
-site_name: Ultron
-site_url: https://codeWithNitish01.github.io/OpenUltron/
+site_name: Friday
+site_url: https://jishnucz.github.io/OpenFriday/
 site_description: Personal AI, On Personal Devices
-site_author: Ultron Contributors
-repo_url: https://github.com/codeWithNitish01/OpenUltron
-repo_name: codeWithNitish01/OpenUltron
+site_author: Friday Contributors
+repo_url: https://github.com/jishnucz/OpenFriday
+repo_name: jishnucz/OpenFriday
 edit_uri: edit/main/docs/
 
-copyright: Copyright &copy; 2026 Ultron Contributors
+copyright: Copyright &copy; 2026 Friday Contributors
 
 theme:
   name: material
@@ -139,7 +139,7 @@ extra:
     index_name: ""   # e.g. "openjarvis"
   social:
     - icon: fontawesome/brands/github
-      link: https://github.com/codeWithNitish01/OpenUltron
+      link: https://github.com/jishnucz/OpenFriday
 
 nav:
   - Home: index.md

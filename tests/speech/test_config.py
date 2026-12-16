@@ -1,6 +1,6 @@
 """Tests for speech configuration."""
 
-from ultron.core.config import SpeechConfig, UltronConfig
+from friday.core.config import SpeechConfig, FridayConfig
 
 
 def test_speech_config_defaults():
@@ -12,15 +12,15 @@ def test_speech_config_defaults():
     assert cfg.compute_type == "float16"
 
 
-def test_ultron_config_has_speech():
-    cfg = UltronConfig()
+def test_friday_config_has_speech():
+    cfg = FridayConfig()
     assert hasattr(cfg, "speech")
     assert isinstance(cfg.speech, SpeechConfig)
     assert cfg.speech.backend == "auto"
 
 
-def test_ultron_system_has_speech_backend():
-    """UltronSystem has a speech_backend attribute."""
-    from ultron.system import UltronSystem
+def test_friday_system_has_speech_backend():
+    """FridaySystem has a speech_backend attribute."""
+    from friday.system import FridaySystem
 
-    assert "speech_backend" in UltronSystem.__dataclass_fields__
+    assert "speech_backend" in FridaySystem.__dataclass_fields__

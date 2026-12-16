@@ -8,10 +8,10 @@ from unittest import mock
 import pytest
 
 from tests.engine.conftest import CLOUD_KEY_ENV_VARS
-from ultron.core.registry import EngineRegistry
-from ultron.core.types import Message, Role
-from ultron.engine._base import EngineConnectionError
-from ultron.engine.cloud import (
+from friday.core.registry import EngineRegistry
+from friday.core.types import Message, Role
+from friday.engine._base import EngineConnectionError
+from friday.engine.cloud import (
     _ANTHROPIC_MODELS,
     _GOOGLE_MODELS,
     _OPENAI_MODELS,

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from ultron.telemetry.phase_metrics import compute_phase_metrics, split_at_ttft
-from ultron.telemetry.session import TelemetrySample, TelemetrySession
+from friday.telemetry.phase_metrics import compute_phase_metrics, split_at_ttft
+from friday.telemetry.session import TelemetrySample, TelemetrySession
 
 
 class TestComputePhaseMetrics:

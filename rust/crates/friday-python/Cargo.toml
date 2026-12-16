@@ -1,0 +1,32 @@
+[package]
+name = "openjarvis-python"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "openjarvis_rust"
+crate-type = ["cdylib"]
+
+[dependencies]
+openjarvis-core = { path = "../friday-core" }
+openjarvis-engine = { path = "../friday-engine" }
+openjarvis-security = { path = "../friday-security" }
+openjarvis-tools = { path = "../friday-tools" }
+openjarvis-agents = { path = "../friday-agents" }
+openjarvis-traces = { path = "../friday-traces" }
+openjarvis-telemetry = { path = "../friday-telemetry" }
+openjarvis-learning = { path = "../friday-learning" }
+openjarvis-mcp = { path = "../friday-mcp" }
+openjarvis-sessions = { path = "../friday-sessions" }
+openjarvis-workflow = { path = "../friday-workflow" }
+openjarvis-skills = { path = "../friday-skills" }
+openjarvis-recipes = { path = "../friday-recipes" }
+openjarvis-templates = { path = "../friday-templates" }
+openjarvis-a2a = { path = "../friday-a2a" }
+openjarvis-scheduler = { path = "../friday-scheduler" }
+pyo3 = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+once_cell = { workspace = true }
+parking_lot = { workspace = true }

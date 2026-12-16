@@ -5,8 +5,8 @@ from __future__ import annotations
 import threading
 import time
 
-from ultron.core.registry import ToolRegistry
-from ultron.tools.repl import ReplTool
+from friday.core.registry import ToolRegistry
+from friday.tools.repl import ReplTool
 
 
 class TestReplSpec:

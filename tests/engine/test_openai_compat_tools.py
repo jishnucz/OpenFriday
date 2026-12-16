@@ -6,9 +6,9 @@ import json
 
 import httpx
 
-from ultron.core.types import Message, Role
-from ultron.engine._openai_compat import _OpenAICompatibleEngine
-from ultron.engine.ollama import OllamaEngine
+from friday.core.types import Message, Role
+from friday.engine._openai_compat import _OpenAICompatibleEngine
+from friday.engine.ollama import OllamaEngine
 
 # ---------------------------------------------------------------------------
 # _OpenAICompatibleEngine tests

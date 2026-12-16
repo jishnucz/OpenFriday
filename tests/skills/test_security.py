@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from ultron.skills.security import (
+from friday.skills.security import (
     TrustTier,
     classify_trust_tier,
     has_dangerous_capabilities,
     validate_capabilities,
 )
-from ultron.skills.types import SkillManifest
+from friday.skills.types import SkillManifest
 
 
 class TestTrustTiers:

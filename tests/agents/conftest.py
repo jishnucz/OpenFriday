@@ -6,17 +6,17 @@ import pytest
 
 from tests.agents.fake_engine import FakeEngine
 from tests.agents.scenario_harness import FakeSystem, ScenarioHarness
-from ultron.agents.executor import AgentExecutor
-from ultron.agents.manager import AgentManager
-from ultron.agents.scheduler import AgentScheduler
-from ultron.core.events import EventBus
+from friday.agents.executor import AgentExecutor
+from friday.agents.manager import AgentManager
+from friday.agents.scheduler import AgentScheduler
+from friday.core.events import EventBus
 
 
 @pytest.fixture
 def scenario_harness(tmp_path):
     """Wire up real components for agent lifecycle testing."""
-    from ultron.agents.monitor_operative import MonitorOperativeAgent
-    from ultron.core.registry import AgentRegistry
+    from friday.agents.monitor_operative import MonitorOperativeAgent
+    from friday.core.registry import AgentRegistry
 
     # Re-register agent types (conftest auto-clears registries)
     if not AgentRegistry.contains("monitor_operative"):

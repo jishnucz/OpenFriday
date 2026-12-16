@@ -9,15 +9,15 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ultron.core.events import EventBus, EventType
-from ultron.core.types import Message, Role, TelemetryRecord
-from ultron.telemetry.aggregator import TelemetryAggregator
-from ultron.telemetry.instrumented_engine import (
+from friday.core.events import EventBus, EventType
+from friday.core.types import Message, Role, TelemetryRecord
+from friday.telemetry.aggregator import TelemetryAggregator
+from friday.telemetry.instrumented_engine import (
     InstrumentedEngine,
     _compute_itl_stats,
     _percentile,
 )
-from ultron.telemetry.store import TelemetryStore
+from friday.telemetry.store import TelemetryStore
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -1,1 +1,1 @@
-"""Tests for ultron.evals.comparison."""
+"""Tests for friday.evals.comparison."""

@@ -2,7 +2,7 @@
 
 import pytest
 
-from ultron.agents.manager import AgentManager
+from friday.agents.manager import AgentManager
 
 
 @pytest.fixture

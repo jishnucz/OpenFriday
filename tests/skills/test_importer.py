@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from ultron.skills.importer import SkillImporter
-from ultron.skills.parser import SkillParser
-from ultron.skills.sources.base import ResolvedSkill
-from ultron.skills.tool_translator import ToolTranslator
+from friday.skills.importer import SkillImporter
+from friday.skills.parser import SkillParser
+from friday.skills.sources.base import ResolvedSkill
+from friday.skills.tool_translator import ToolTranslator
 
 
 def _make_resolved(tmp_path: Path, body: str = "Body") -> ResolvedSkill:

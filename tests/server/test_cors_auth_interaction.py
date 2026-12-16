@@ -14,7 +14,7 @@ import pytest
 fastapi = pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient  # noqa: E402
 
-from ultron.server.app import create_app  # noqa: E402
+from friday.server.app import create_app  # noqa: E402
 
 
 def _make_engine():
@@ -26,9 +26,9 @@ def _make_engine():
 
 
 def _test_config():
-    from ultron.core.config import UltronConfig
+    from friday.core.config import FridayConfig
 
-    cfg = UltronConfig()
+    cfg = FridayConfig()
     cfg.analytics.enabled = False
     cfg.traces.enabled = False
     return cfg

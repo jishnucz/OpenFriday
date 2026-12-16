@@ -1,36 +1,36 @@
 <div align="center">
 
-<img src="assets/ultron-banner.png" alt="Open Ultron: the glowing red neural orb next to the word ULTRON" width="820">
+<img src="assets/friday-banner.png" alt="Open Friday: the glowing red neural orb next to the word FRIDAY" width="820">
 
-# Open Ultron
+# Open Friday
 
 ### Your own voice AI assistant, running on your PC, for $0.
 
-Say **"Ultron"**. Ask anything. Get a spoken answer in under a second.<br>
+Say **"Friday"**. Ask anything. Get a spoken answer in under a second.<br>
 Free cloud models when they're faster, a local model when you're offline, and your data stays on your machine.<br>
-**It knows your voice:** Ultron answers only you. Not the TV, not a video, not a guest, not its own voice.
+**It knows your voice:** Friday answers only you. Not the TV, not a video, not a guest, not its own voice.
 
-[![Stars](https://img.shields.io/github/stars/codeWithNitish01/OpenUltron?style=social)](https://github.com/codeWithNitish01/OpenUltron/stargazers)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%E2%80%933.13-blue)](pyproject.toml)
 [![Local-first](https://img.shields.io/badge/local--first-127.0.0.1%20only-red)](#privacy-and-security)
+[![Based on Open Ultron](https://img.shields.io/badge/based%20on-Open%20Ultron-b00000)](https://github.com/codeWithNitish01/OpenUltron)
 [![Built on OpenJarvis](https://img.shields.io/badge/built%20on-OpenJarvis%20(Stanford)-8c1515)](https://github.com/open-jarvis/OpenJarvis)
 
-[Quick start](#1-install) · [Free API keys](#3-free-nvidia-nemotron-api-key) · [Local LLM](#2-local-llm-ollama) · [Privacy](#privacy-and-security) · [Credits](#credits-openjarvis) · [Support](#support-ultron)
+[Quick start](#1-install) · [Free API keys](#3-free-nvidia-nemotron-api-key) · [Local LLM](#2-local-llm-ollama) · [Privacy](#privacy-and-security) · [Credits](#credits-openjarvis)
 
-<img src="assets/ultron-demo.gif" alt="The Ultron neural orb moving through its states: idle, wake word, listening, thinking (easy, normal, hard), using a tool, speaking, done and error" width="560">
+<img src="assets/friday-demo.gif" alt="The Friday neural orb moving through its states: idle, wake word, listening, thinking (easy, normal, hard), using a tool, speaking, done and error" width="560">
 
 </div>
 
-> **Standing on the shoulders of giants.** Open Ultron is built on **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)**, the local-first personal AI framework by **Jon Saad-Falcon, Avanika Narayan and the team at Stanford's [Hazy Research](https://hazyresearch.stanford.edu/) and [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/)** ([paper](https://arxiv.org/abs/2605.17172) · [project site](https://openjarvis.stanford.edu/)). All of the agent, memory, skills and eval machinery is theirs. Ultron adds the voice assistant on top. Please go star **[their repo](https://github.com/open-jarvis/OpenJarvis)** too. Full credits [below](#credits-openjarvis).
+> **Standing on the shoulders of giants.** Open Friday is built on **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)**, the local-first personal AI framework by **Jon Saad-Falcon, Avanika Narayan and the team at Stanford's [Hazy Research](https://hazyresearch.stanford.edu/) and [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/)** ([paper](https://arxiv.org/abs/2605.17172) · [project site](https://openjarvis.stanford.edu/)). All of the agent, memory, skills and eval machinery is theirs. The voice assistant on top comes from **[Open Ultron](https://github.com/codeWithNitish01/OpenUltron)** by Nitish; Open Friday renames and re-voices it. Please go star **[their repo](https://github.com/open-jarvis/OpenJarvis)** too. Full credits [below](#credits-openjarvis).
 
 ---
 
-## Why Ultron?
+## Why Friday?
 
-Most "personal" assistants send every word you say to someone else's server and charge you monthly for it. Ultron flips that:
+Most "personal" assistants send every word you say to someone else's server and charge you monthly for it. Friday flips that:
 
-| | Typical cloud assistant | **Open Ultron** |
+| | Typical cloud assistant | **Open Friday** |
 |---|---|---|
 | Cost | Subscription | **Free** (NVIDIA + OpenRouter free tiers, or 100% local) |
 | Wake word + speech-to-text | In the cloud | **On your CPU, offline** |
@@ -43,24 +43,24 @@ Most "personal" assistants send every word you say to someone else's server and 
 
 ## Features
 
-- 🔐 **Voice ID: it only listens to you.** On first start Ultron asks you to read three short sentences and learns your voice. After that it ignores every other voice: the TV, a video, a guest, a voice note someone plays, and its own speakers. Nobody can take over your assistant by talking to it. The voiceprint is a small file in `~/.openjarvis`, made by a local model, and never leaves your PC. Say "learn my voice" to redo it, or "forget my voice" to turn it off (both are also in Settings → Your voice).
-- 🎙️ **Hands-free voice.** Offline "Ultron" wake word + faster-whisper speech-to-text, a deep metallic voice (Edge neural TTS, or fully offline SAPI).
-- 🔴 **Floating orb + holographic HUD.** An always-on-top neural orb on your desktop, and a full-screen sci-fi HUD with live transcript at `/ultron`.
-- 🧠 **A neural orb that shows its work.** The HUD's core is a live WebGL2 dust cloud: it ripples as you talk, folds tighter the harder Ultron thinks, spins two rings while a tool runs and pulses as it speaks. Open `/ultron?orbdemo` to tour every state; Settings → Core switches back to the classic sphere.
+- 🔐 **Voice ID: it only listens to you.** On first start Friday asks you to read three short sentences and learns your voice. After that it ignores every other voice: the TV, a video, a guest, a voice note someone plays, and its own speakers. Nobody can take over your assistant by talking to it. The voiceprint is a small file in `~/.openjarvis`, made by a local model, and never leaves your PC. Say "learn my voice" to redo it, or "forget my voice" to turn it off (both are also in Settings → Your voice).
+- 🎙️ **Hands-free voice.** Offline "Friday" wake word + faster-whisper speech-to-text, a natural female voice (Edge neural TTS, or fully offline SAPI).
+- 🔴 **Floating orb + holographic HUD.** An always-on-top neural orb on your desktop, and a full-screen sci-fi HUD with live transcript at `/friday`.
+- 🧠 **A neural orb that shows its work.** The HUD's core is a live WebGL2 dust cloud: it ripples as you talk, folds tighter the harder Friday thinks, spins two rings while a tool runs and pulses as it speaks. Open `/friday?orbdemo` to tour every state; Settings → Core switches back to the classic sphere.
 - ⚡ **Sub-second replies.** Instant local path for time, volume, media, brightness, lock and app launching (~0.1 s, no model call). Cloud replies stream sentence by sentence.
 - 🆓 **Free cloud brain.** NVIDIA Nemotron + OpenRouter `:free` models through [OmniRoute](https://github.com/cheaper-inference/OmniRoute), with automatic fallback between them.
 - 🏠 **Local fallback.** Any [Ollama](https://ollama.com) model (default `qwen3.5:2b`, runs on a 4 GB GPU).
 - 🧰 **Real tools.** Weather, web search, reminders + morning brief, Google Calendar, Gmail (read + draft), memory, files, clipboard, media keys, open/close apps, browser automation, "what's on my screen".
 - 📱 **Telegram bot.** Text or voice notes in, voice replies out, locked to your own chat.
 - 🛡️ **Safety built in.** Secret/OTP/card redaction before anything reaches a model, approval gates on side effects, an action log, CSRF + DNS-rebinding protection.
-- 🧪 **The whole OpenJarvis framework.** Agents, skills, presets, memory backends, evals and the learning loop are all still here via the `ultron` CLI.
+- 🧪 **The whole OpenJarvis framework.** Agents, skills, presets, memory backends, evals and the learning loop are all still here via the `friday` CLI.
 
 ---
 
 ## How it fits together
 
 ```
- you ──voice──▶ orb / HUD ──▶ Ultron server (127.0.0.1:8000)
+ you ──voice──▶ orb / HUD ──▶ Friday server (127.0.0.1:8000)
                                    │
                                    ├──▶ OmniRoute (127.0.0.1:20128) ──▶ NVIDIA Nemotron (free)
                                    │                                 └─▶ OpenRouter :free models
@@ -90,9 +90,9 @@ Everything listens on `127.0.0.1` only. Nothing is reachable from your network.
 > For a non-interactive / agent-driven PC voice-assistant setup checklist, see [`docs/getting-started/voice-assistant.md`](docs/getting-started/voice-assistant.md).
 
 ```bash
-git clone https://github.com/codeWithNitish01/OpenUltron.git
-cd OpenUltron
-uv sync --extra desktop --extra voice --extra ultron-desktop --extra browser --group desktop-native
+git clone https://github.com/jishnucz/OpenFriday.git
+cd OpenFriday
+uv sync --extra desktop --extra voice --extra friday-desktop --extra browser --group desktop-native
 cd frontend && npm install && cd ..
 ```
 
@@ -115,9 +115,9 @@ Drop `--group desktop-native` if you do not have Rust installed; everything stil
    ollama run qwen3.5:2b "Say hi in five words"
    ```
 
-Want a different local model? Pull it and set `OMNIROUTE_LOCAL_FALLBACK=<model>` (step 5). The same model is used for "what's on my screen" unless you set `ULTRON_VISION_MODEL`.
+Want a different local model? Pull it and set `OMNIROUTE_LOCAL_FALLBACK=<model>` (step 5). The same model is used for "what's on my screen" unless you set `FRIDAY_VISION_MODEL`.
 
-**Fully offline?** Skip steps 3–4. Ultron answers from Ollama whenever OmniRoute is unreachable. Expect slower replies (≈2–3 s to first word on a mid-range GPU vs. under 1 s on the cloud).
+**Fully offline?** Skip steps 3–4. Friday answers from Ollama whenever OmniRoute is unreachable. Expect slower replies (≈2–3 s to first word on a mid-range GPU vs. under 1 s on the cloud).
 
 ---
 
@@ -130,7 +130,7 @@ NVIDIA hosts Nemotron models for free (rate-limited) on its developer API.
 3. Click **Get API Key** (sometimes shown as *Generate API Key*) and copy the key. It starts with `nvapi-`.
 4. Keep it somewhere safe. You will paste it into OmniRoute in the next step, and optionally into `cloud-keys.env`.
 
-**Optional second provider: OpenRouter.** Sign in at [openrouter.ai](https://openrouter.ai), open **Keys** → **Create Key** (starts with `sk-or-`). Models whose name ends in `:free` cost nothing. Having two providers means one being rate-limited does not stop Ultron.
+**Optional second provider: OpenRouter.** Sign in at [openrouter.ai](https://openrouter.ai), open **Keys** → **Create Key** (starts with `sk-or-`). Models whose name ends in `:free` cost nothing. Having two providers means one being rate-limited does not stop Friday.
 
 > Free tiers change. If a model disappears, pick another free one in OmniRoute; no code changes needed.
 
@@ -138,7 +138,7 @@ NVIDIA hosts Nemotron models for free (rate-limited) on its developer API.
 
 ## 4. OmniRoute (free model router)
 
-OmniRoute is a local OpenAI-compatible gateway. Ultron sends every chat to it, and it tries your free models in order, falling back automatically.
+OmniRoute is a local OpenAI-compatible gateway. Friday sends every chat to it, and it tries your free models in order, falling back automatically.
 
 1. Install and start it:
 
@@ -151,10 +151,10 @@ OmniRoute is a local OpenAI-compatible gateway. Ultron sends every chat to it, a
 
 2. Open the dashboard at **http://127.0.0.1:20128**.
 3. Under providers, add **NVIDIA** with your `nvapi-…` key, and **OpenRouter** with your `sk-or-…` key if you have one.
-4. Create a **combo** named exactly **`ultron-free`** and add models in this order:
+4. Create a **combo** named exactly **`friday-free`** and add models in this order:
    1. an NVIDIA Nemotron model (fast "lightning"/"nano" variants first, bigger ones second)
    2. one or two OpenRouter `:free` models
-5. Keep client API-key auth **off** for local use. Ultron calls OmniRoute from the same machine without a key.
+5. Keep client API-key auth **off** for local use. Friday calls OmniRoute from the same machine without a key.
 
 > **Keep OmniRoute's storage key stable.** OmniRoute encrypts saved provider keys. Put a fixed `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env` (any long random string, e.g. `openssl rand -hex 32`). Without it, your saved keys become unreadable after a restart.
 
@@ -172,7 +172,7 @@ NVIDIA_API_KEY=nvapi-xxxxxxxx
 OPENROUTER_API_KEY=sk-or-xxxxxxxx
 
 # Optional: your name. Swapped in on THIS PC only, never sent to a cloud model.
-ULTRON_CREATOR=YourName
+FRIDAY_CREATOR=YourName
 
 # Optional: Telegram bot (get a token from @BotFather)
 TELEGRAM_BOT_TOKEN=
@@ -185,7 +185,7 @@ GMAIL_APP_PASSWORD=
 GOOGLE_CALENDAR_ICS=
 
 # Optional tuning
-ULTRON_HOME_CITY=
+FRIDAY_HOME_CITY=
 OMNIROUTE_LOCAL_FALLBACK=qwen3.5:2b
 ```
 
@@ -193,7 +193,7 @@ Then set the model in `~/.openjarvis/config.toml`:
 
 ```toml
 [intelligence]
-default_model = "ultron-free"
+default_model = "friday-free"
 ```
 
 ---
@@ -203,20 +203,20 @@ default_model = "ultron-free"
 **Windows (desktop app with the orb):**
 
 ```powershell
-.venv\Scripts\pythonw.exe -m ultron.ultron_desktop --open
+.venv\Scripts\pythonw.exe -m friday.friday_desktop --open
 ```
 
-or double-click **`Start Ultron.cmd`**. This starts OmniRoute and the Ultron server hidden, shows the tray icon and floating orb, and opens the HUD. Right-click the orb or tray icon for options (mute mic, private offline voice, quit).
+or double-click **`Start Friday.cmd`**. This starts OmniRoute and the Friday server hidden, shows the tray icon and floating orb, and opens the HUD. Right-click the orb or tray icon for options (mute mic, private offline voice, quit).
 
 **Any OS (server + HUD in the browser):**
 
 ```bash
-uv run ultron gui
+uv run friday gui
 ```
 
-Then open **http://localhost:5173/ultron**.
+Then open **http://localhost:5173/friday**.
 
-**Talk to it:** say **"Ultron"**, then your question. Or click the core in the HUD.
+**Talk to it:** say **"Friday"**, then your question. Or click the core in the HUD.
 
 > Only one listener runs at a time. While the HUD's mic is on, the floating orb pauses itself so you are not answered twice. Turn the HUD mic off (or close it) and the orb resumes within ~8 seconds.
 
@@ -226,12 +226,12 @@ Then open **http://localhost:5173/ultron**.
 
 | Symptom | Fix |
 |---|---|
-| Orb doesn't react to "Ultron" | A HUD tab is listening (see the note above), or the wrong mic is picked. Check `~/.openjarvis/desktop.log` for `Listening on …` and `Wake check:` lines. |
+| Orb doesn't react to "Friday" | A HUD tab is listening (see the note above), or the wrong mic is picked. Check `~/.openjarvis/desktop.log` for `Listening on …` and `Wake check:` lines. |
 | "Network error" opening the HUD | Vite listens on `localhost` (IPv6 on some PCs). Use `http://localhost:5173`, not `127.0.0.1`. |
 | Empty replies from Nemotron | Leave `OMNIROUTE_REASONING` unset (default `none`). Reasoning mode spends the whole reply on hidden thinking. |
 | Provider keys "expired" after restart | Set a fixed `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env` and re-enter the keys once. |
 | Slow first local reply | Normal: the model loads into memory once (10–20 s), then stays warm. |
-| `ultron gui` won't start after an update | Close any open `ultron chat` window (it locks `ultron.exe`) and run `uv sync` again. |
+| `friday gui` won't start after an update | Close any open `friday chat` window (it locks `friday.exe`) and run `uv sync` again. |
 
 Logs: `~/.openjarvis/desktop.log` (orb) and `~/.openjarvis/server.log` (server).
 
@@ -243,7 +243,7 @@ Logs: `~/.openjarvis/desktop.log` (orb) and `~/.openjarvis/server.log` (server).
 - **Secrets are redacted** (API keys, OTPs, card numbers) from tool results before anything reaches a cloud model.
 - **Your name stays local.** The creator name is inserted on your PC after the reply comes back.
 - **Side effects need your "yes".** Sending email, power actions, moving files and similar are held until you confirm.
-- **Localhost only,** with Origin + Host checks on every Ultron route (CSRF and DNS-rebinding protection).
+- **Localhost only,** with Origin + Host checks on every Friday route (CSRF and DNS-rebinding protection).
 - Screen reading uses a **local** vision model; screenshots never leave the machine.
 
 Full write-up: [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). Found a vulnerability? Please open a private security advisory on GitHub instead of a public issue.
@@ -252,13 +252,13 @@ Full write-up: [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). Found a vulnera
 
 ## The framework underneath
 
-Everything from OpenJarvis is still available through the `ultron` CLI:
+Everything from OpenJarvis is still available through the `friday` CLI:
 
 ```bash
-uv run ultron                     # chat in the terminal
-uv run ultron init --preset deep-research --force
-uv run ultron ask "Summarize this repo"
-uv run ultron doctor              # check your setup
+uv run friday                     # chat in the terminal
+uv run friday init --preset deep-research --force
+uv run friday ask "Summarize this repo"
+uv run friday doctor              # check your setup
 ```
 
 Presets (`morning-digest-*`, `deep-research`, `code-assistant`, `scheduled-monitor`, `chat-simple`), skills, memory, agents and evals are documented in [`docs/`](docs/).
@@ -277,58 +277,36 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Good first contributions: new wake-word 
 - [ ] One-click Windows installer
 - [ ] macOS + Linux desktop orb
 - [ ] Custom wake words from the settings drawer
-- [ ] Ultron logo and artwork (the image assets still carry upstream branding)
+- [ ] Friday logo and artwork (the image assets still carry upstream branding)
 - [ ] More free providers in the default OmniRoute combo
 
 ## FAQ
 
-**Is it really free?** Yes. NVIDIA and OpenRouter both offer free, rate-limited tiers, and Ollama is free and fully local. You never need a credit card to run Ultron.
+**Is it really free?** Yes. NVIDIA and OpenRouter both offer free, rate-limited tiers, and Ollama is free and fully local. You never need a credit card to run Friday.
 
 **Does it need a GPU?** No. Speech-to-text runs on the CPU. A 4 GB GPU makes the local fallback model faster; without one, Ollama runs on the CPU.
 
 **Is my voice sent to the cloud?** No. The wake word and speech-to-text run locally. Only the text of your question goes to the cloud model, and only if you configured one.
 
-**Why "Ultron"?** A villain-red take on the personal assistant. The `openjarvis` import name is kept so upstream updates still merge cleanly.
+**Why "Friday"?** After F.R.I.D.A.Y., the assistant who took over from J.A.R.V.I.S. Because Friday is also a weekday, the wake word only counts at the start of what you say or after "hey" / "ok": "Friday, what's the time?" wakes it, "see you on Friday" doesn't.
 
----
 
-<div align="center">
-
-**If Ultron is useful to you, a ⭐ helps other people find it.**
-
-[![Star History](https://api.star-history.com/svg?repos=codeWithNitish01/OpenUltron&type=Date)](https://star-history.com/#codeWithNitish01/OpenUltron&Date)
-
-</div>
-
----
-
-## Support Ultron
-
-Ultron is free and always will be. If it saves you time and you'd like to say thanks, you can send a tip in **USDT on the Ethereum network (ERC-20)**:
-
-<div align="center">
-
-<img src="assets/donate-usdt-erc20.png" alt="QR code for the USDT (ERC-20) donation address" width="200">
-
-`0x0FCC9898c5b9a3AC2961a05bAcd983405F3Bc584`
-
-</div>
-
-> **Send only USDT or ETH on the Ethereum network (ERC-20) to this address.** Tokens sent on another network (Tron/TRC-20, BNB Chain/BEP-20, and so on) can't be recovered. A ⭐ is just as welcome.
 
 ---
 
 ## Credits: OpenJarvis
 
-Open Ultron would not exist without **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)**, created and owned by the **[open-jarvis](https://github.com/open-jarvis)** organization and developed at Stanford's **[Hazy Research](https://hazyresearch.stanford.edu/)** and **[Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/)** ([Stanford SAIL](https://ai.stanford.edu/)), as part of the [Intelligence Per Watt](https://www.intelligence-per-watt.ai/) research initiative.
+Open Friday would not exist without **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)**, created and owned by the **[open-jarvis](https://github.com/open-jarvis)** organization and developed at Stanford's **[Hazy Research](https://hazyresearch.stanford.edu/)** and **[Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/)** ([Stanford SAIL](https://ai.stanford.edu/)), as part of the [Intelligence Per Watt](https://www.intelligence-per-watt.ai/) research initiative.
 
 **OpenJarvis authors:** Jon Saad-Falcon, Avanika Narayan, Robby Manihani, Tanvir Bhathal, Herumb Shandilya, Hakki Orhun Akengin, Gabriel Bo, Andrew Park, Matthew Hart, Caia Costello, Chuan Li, Christopher Ré and Azalia Mirhoseini.
 
 **What comes from OpenJarvis:** the framework itself: the engine layer (Ollama, vLLM, cloud engines), agents, tools and registries, memory and storage backends, skills, connectors, channels, presets, the eval suite, the learning loop, the Rust security crates, the CLI and the base web/desktop UI.
 
-**What Open Ultron adds:** the voice assistant layer: desktop orb and tray app, offline "Ultron" wake word, the holographic HUD, the OmniRoute free-model engine with local fallback, the assistant brain and its tools (PC, browser, desktop control, reminders, calendar, Gmail, screen reading), the Ultron voice, Telegram voice notes, secret redaction for assistant tool output, and telemetry removal.
+**What [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) (by Nitish) added:** the voice assistant layer: desktop orb and tray app, offline wake word, the holographic HUD, the OmniRoute free-model engine with local fallback, the assistant brain and its tools (PC, browser, desktop control, reminders, calendar, Gmail, screen reading), the Ultron voice, Telegram voice notes, secret redaction for assistant tool output, and telemetry removal.
 
-Open Ultron is a derivative work used under the [Apache License 2.0](LICENSE); the original copyright notice is kept and attribution is in [NOTICE](NOTICE). Project site: [openjarvis.stanford.edu](https://openjarvis.stanford.edu/). If you use the framework in research, please cite the original paper:
+**What Open Friday changes:** the name (package, CLI, environment variables), a weekday-safe "Friday" wake word, and a clean, natural female voice in place of Ultron's metallic one (`FRIDAY_FX=1` brings the effect back).
+
+Open Friday is a derivative work used under the [Apache License 2.0](LICENSE); the original copyright notice is kept and attribution is in [NOTICE](NOTICE). Project site: [openjarvis.stanford.edu](https://openjarvis.stanford.edu/). If you use the framework in research, please cite the original paper:
 
 ```bibtex
 @misc{saadfalcon2026openjarvispersonalaipersonal,
@@ -344,7 +322,7 @@ Open Ultron is a derivative work used under the [Apache License 2.0](LICENSE); t
 
 Voice ID uses the [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34 speaker model trained on VoxCeleb ([model](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), CC BY 4.0), run locally with onnxruntime.
 
-Ultron is an independent project and is not affiliated with or endorsed by the OpenJarvis authors, NVIDIA, OpenRouter or OmniRoute.
+Friday is an independent project and is not affiliated with or endorsed by the OpenJarvis authors, the Open Ultron author, NVIDIA, OpenRouter or OmniRoute.
 
 ## License
 

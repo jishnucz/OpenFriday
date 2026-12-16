@@ -6,13 +6,13 @@ import json
 
 import pytest
 
-from ultron.core.events import EventBus, EventType
-from ultron.core.types import ToolCall, ToolResult
-from ultron.security.audit import AuditLogger
-from ultron.security.capabilities import DEFAULT_TOOL_CAPABILITIES
-from ultron.security.types import ThreatLevel
-from ultron.tools._stubs import BaseTool, ToolExecutor, ToolSpec
-from ultron.tools.code_interpreter import CodeInterpreterTool
+from friday.core.events import EventBus, EventType
+from friday.core.types import ToolCall, ToolResult
+from friday.security.audit import AuditLogger
+from friday.security.capabilities import DEFAULT_TOOL_CAPABILITIES
+from friday.security.types import ThreatLevel
+from friday.tools._stubs import BaseTool, ToolExecutor, ToolSpec
+from friday.tools.code_interpreter import CodeInterpreterTool
 
 # ---------------------------------------------------------------------------
 # Helpers

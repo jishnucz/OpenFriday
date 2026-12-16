@@ -1,4 +1,4 @@
-"""Tests for ultron.cli._bootstrap.write_initial_config."""
+"""Tests for friday.cli._bootstrap.write_initial_config."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ if sys.version_info >= (3, 11):
 else:
     import tomli as tomllib
 
-from ultron.cli import _bootstrap
-from ultron.core.config import GpuInfo, HardwareInfo
+from friday.cli import _bootstrap
+from friday.core.config import GpuInfo, HardwareInfo
 
 
 def test_writes_minimal_local_config(tmp_openjarvis_home: Path) -> None:
@@ -93,11 +93,11 @@ def test_handles_special_chars_in_model_name(tmp_openjarvis_home: Path) -> None:
     assert data["intelligence"]["default_model"] == weird_model
 
 
-def test_ultron_config_has_install_provenance_fields() -> None:
+def test_friday_config_has_install_provenance_fields() -> None:
     """Top-level provenance fields should be addressable as attributes."""
-    from ultron.core.config import UltronConfig
+    from friday.core.config import FridayConfig
 
-    cfg = UltronConfig()
+    cfg = FridayConfig()
     assert hasattr(cfg, "installed_at")
     assert hasattr(cfg, "installer_version")
     assert cfg.installed_at == ""
@@ -108,7 +108,7 @@ def test_load_config_parses_provenance_from_toml(
     tmp_openjarvis_home: Path,
 ) -> None:
     """If config.toml has installed_at/installer_version at top level, load them."""
-    from ultron.core.config import load_config
+    from friday.core.config import load_config
 
     cfg_path = tmp_openjarvis_home / "config.toml"
     cfg_path.write_text(

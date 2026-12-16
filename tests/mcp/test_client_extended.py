@@ -6,9 +6,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ultron.mcp.client import MCPClient
-from ultron.mcp.protocol import MCPRequest, MCPResponse
-from ultron.tools._stubs import ToolSpec
+from friday.mcp.client import MCPClient
+from friday.mcp.protocol import MCPRequest, MCPResponse
+from friday.tools._stubs import ToolSpec
 
 
 @pytest.fixture

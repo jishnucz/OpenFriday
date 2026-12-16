@@ -7,12 +7,12 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from ultron.agents._stubs import AgentContext
-from ultron.agents.native_react import NativeReActAgent
-from ultron.core.events import EventBus, EventType
-from ultron.core.registry import AgentRegistry
-from ultron.core.types import Conversation, Message, Role, ToolResult
-from ultron.tools._stubs import BaseTool, ToolSpec
+from friday.agents._stubs import AgentContext
+from friday.agents.native_react import NativeReActAgent
+from friday.core.events import EventBus, EventType
+from friday.core.registry import AgentRegistry
+from friday.core.types import Conversation, Message, Role, ToolResult
+from friday.tools._stubs import BaseTool, ToolSpec
 
 # ---------------------------------------------------------------------------
 # Helpers

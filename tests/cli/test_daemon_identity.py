@@ -10,7 +10,7 @@ from unittest.mock import Mock
 import pytest
 from click.testing import CliRunner
 
-from ultron.cli import daemon_cmd
+from friday.cli import daemon_cmd
 
 
 @pytest.fixture
@@ -24,7 +24,7 @@ def linux_process(tmp_path, monkeypatch):
     process = {
         "boot_id": "70ec59ac-d41e-48ea-81a4-673a7d1f996b",
         "starts": {4321: 10000, 9876: 20000},
-        "argv": ["/usr/bin/python3", "-m", "ultron.cli", "serve"],
+        "argv": ["/usr/bin/python3", "-m", "friday.cli", "serve"],
         "readable": True,
     }
     read_text = Path.read_text
@@ -104,16 +104,16 @@ def test_reboot_rejects_even_an_identical_pid_and_start_tick(linux_process):
 @pytest.mark.parametrize(
     "argv",
     [
-        ["/venv/bin/ultron", "serve"],
-        ["/venv/bin/ultron", "--quiet", "serve"],
-        ["/venv/bin/ultron", "--verbose", "--pick-model", "--", "serve"],
-        ["/venv/bin/python3", "/venv/bin/ultron", "--quiet", "serve"],
-        ["/venv/bin/python3", "-u", "/venv/bin/ultron", "serve"],
-        ["/venv/bin/python3", "-uO", "-Wignore", "-Xdev", "/venv/bin/ultron", "serve"],
-        ["/venv/bin/python3", "--", "/venv/bin/ultron", "serve"],
-        ["/venv/bin/python3", "-u", "-m", "ultron.cli", "serve"],
-        ["/venv/bin/python3", "-multron.cli", "serve"],
-        ["/venv/bin/python3", "-W", "", "-m", "ultron.cli", "serve"],
+        ["/venv/bin/friday", "serve"],
+        ["/venv/bin/friday", "--quiet", "serve"],
+        ["/venv/bin/friday", "--verbose", "--pick-model", "--", "serve"],
+        ["/venv/bin/python3", "/venv/bin/friday", "--quiet", "serve"],
+        ["/venv/bin/python3", "-u", "/venv/bin/friday", "serve"],
+        ["/venv/bin/python3", "-uO", "-Wignore", "-Xdev", "/venv/bin/friday", "serve"],
+        ["/venv/bin/python3", "--", "/venv/bin/friday", "serve"],
+        ["/venv/bin/python3", "-u", "-m", "friday.cli", "serve"],
+        ["/venv/bin/python3", "-mfriday.cli", "serve"],
+        ["/venv/bin/python3", "-W", "", "-m", "friday.cli", "serve"],
         [
             "/venv/bin/python3",
             "-W",
@@ -121,7 +121,7 @@ def test_reboot_rejects_even_an_identical_pid_and_start_tick(linux_process):
             "-X",
             "dev",
             "-m",
-            "ultron.cli",
+            "friday.cli",
             "serve",
         ],
     ],
@@ -141,24 +141,24 @@ def test_live_legacy_daemon_is_migrated_without_wall_clock(linux_process, argv):
     "argv",
     [
         ["/usr/bin/python3", "-c", "import time; time.sleep(30)"],
-        ["/usr/bin/python3", "/tmp/worker.py", "-m", "ultron.cli", "serve"],
-        ["/usr/bin/python3", "-u", "/tmp/worker.py", "-m", "ultron.cli", "serve"],
-        ["/usr/bin/python3", "-c", "pass", "-m", "ultron.cli", "serve"],
-        ["/usr/bin/python3", "--", "-m", "ultron.cli", "serve"],
-        ["/usr/bin/python3", "-W", "-m", "ultron.cli", "serve"],
+        ["/usr/bin/python3", "/tmp/worker.py", "-m", "friday.cli", "serve"],
+        ["/usr/bin/python3", "-u", "/tmp/worker.py", "-m", "friday.cli", "serve"],
+        ["/usr/bin/python3", "-c", "pass", "-m", "friday.cli", "serve"],
+        ["/usr/bin/python3", "--", "-m", "friday.cli", "serve"],
+        ["/usr/bin/python3", "-W", "-m", "friday.cli", "serve"],
         [
             "/usr/bin/python3",
             "-W",
             "",
             "/tmp/worker.py",
             "-m",
-            "ultron.cli",
+            "friday.cli",
             "serve",
         ],
-        ["/usr/bin/not-python", "-m", "ultron.cli", "serve"],
-        ["/venv/bin/ultron", "ask", "serve"],
-        ["/venv/bin/ultron", "--help", "serve"],
-        ["/usr/bin/python3", "-m", "other", "-m", "ultron.cli", "serve"],
+        ["/usr/bin/not-python", "-m", "friday.cli", "serve"],
+        ["/venv/bin/friday", "ask", "serve"],
+        ["/venv/bin/friday", "--help", "serve"],
+        ["/usr/bin/python3", "-m", "other", "-m", "friday.cli", "serve"],
     ],
 )
 def test_legacy_unrelated_process_is_not_adopted_or_signaled(
