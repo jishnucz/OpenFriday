@@ -1,0 +1,82 @@
+.jv-plan {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(500px, 100vw);
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  padding: 0 clamp(14px, 4vw, 26px) 32px;
+  color: var(--text);
+  background: #120e11;
+  border: 0;
+  border-left: 1px solid var(--line);
+  color-scheme: dark;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: 14px;
+  animation: jv-slide .2s ease-out;
+}
+.jv-plan::backdrop { background: #0009; backdrop-filter: blur(4px); }
+.jv-plan header, .jv-plan li, .jv-plan form, .fp-filters, .fp-habits { display: flex; align-items: center; gap: 8px; }
+.jv-plan header { padding: 22px 0 16px; }
+.jv-plan header div, .jv-plan li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.jv-plan h2 { font-size: 30px; font-weight: 600; line-height: 1.25; }
+.jv-plan small, .jv-plan p, .fp-summary { color: var(--muted); }
+.jv-plan small { display: block; font-size: 12px; }
+.jv-plan h3, .jv-plan header small {
+  font: 600 12px/1.5 Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+}
+.jv-plan h3 { margin: 24px 0 8px; }
+.fp-summary {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 6px;
+  background: color-mix(in srgb,var(--acc) 7%,transparent);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.fp-summary strong { display: block; font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+.jv-plan button:not(.jv-icon), .jv-plan input, .jv-plan select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  gap: 5px;
+  background: #ffffff06;
+  border: 1px solid #ffffff20;
+  border-radius: 9px;
+  padding: 6px 10px;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.jv-plan form { margin: 22px 0 16px; }
+.jv-plan form input { flex: 1; min-width: 0; cursor: text; font-size: 15px; }
+.jv-plan option { background: #120e11; }
+.jv-plan form > * { height: 42px; }
+.jv-plan button:disabled:not([aria-pressed=true]) { opacity: .5; cursor: default; }
+.jv-plan button:not(:disabled):hover, .jv-plan button[aria-pressed=true], .jv-plan form button:not(:disabled) {
+  background: color-mix(in srgb,var(--acc) 15%,transparent);
+  border-color: var(--acc);
+}
+.fp-filters, .fp-habits { flex-wrap: wrap; }
+.fp-filters { margin-bottom: 10px; }
+.fp-habits button { max-width: 100%; overflow-wrap: anywhere; }
+.jv-plan li { padding: 10px 0; border-bottom: 1px solid #ffffff14; }
+.jv-plan li time { font-variant-numeric: tabular-nums; }
+.jv-plan .late, .jv-plan [role=alert] { color: #ffa28e; }
+.jv-plan [role=status] { color: #9cdcb5; margin-top: 10px; overflow-wrap: anywhere; }
+.jv-plan [aria-pressed=true]:disabled { color: #9cdcb5; background: #9cdcb50e; border-color: #9cdcb54a; cursor: default; }
+@media (max-width: 400px) {
+  .jv-plan button:not(.jv-icon), .jv-plan select { padding: 6px; font-size: 12px; }
+  .fp-summary { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .jv-plan { animation: none; }
+}

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type React from 'react';
 import { useNavigate } from 'react-router';
-import { History, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
+import { CalendarCheck, History, Mic, MicOff, Send, Settings2, Square, X } from 'lucide-react';
+import { FridayPlanner } from '../components/FridayPlanner';
 import { authHeaders, synthesizeSpeech, transcribeAudio } from '../lib/api';
 import { drawSphere, fire, makeMesh } from '../lib/neuralSphere';
 import { NeuralOrb } from '../lib/neuralOrb';
@@ -237,6 +238,7 @@ export function FridayPage() {
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const [showSettings, setShowSettings] = useState(false);
+  const [showPlanner, setShowPlanner] = useState(false);
   // First run: the setup tour (step VOICE records the owner's voice). null = closed.
   const [tour, setTour] = useState<number | null>(() => (localStorage.getItem('friday.toured') ? null : 0));
   const tourRef = useRef(tour);
@@ -301,6 +303,7 @@ export function FridayPage() {
   const abortRef = useRef<AbortController | null>(null);
   const sourceRef = useRef<AudioBufferSourceNode | null>(null);
   const historyRef = useRef<Array<{ role: string; content: string }>>([]);
+  const historyModel = useRef(settings.model);
   const runIdRef = useRef(0);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recogRef = useRef<any>(null);
@@ -644,6 +647,11 @@ export function FridayPage() {
       say({ role: 'user', text });
       if (LEARN_VOICE.test(text)) setTour(VOICE);
 
+      // Never include a local-only conversation in a later cloud request.
+      if (historyModel.current !== s.model) {
+        historyRef.current = [];
+        historyModel.current = s.model;
+      }
       historyRef.current.push({ role: 'user', content: text });
       // A worked example pins the persona harder than the system prompt alone:
       // Nemotron otherwise falls back to "I'm a model trained by NVIDIA".
@@ -678,7 +686,7 @@ export function FridayPage() {
       const body = { model: s.model, messages, temperature: 0.6, max_tokens: s.replyStyle === 'short' ? 300 : 900 };
       const routes: Array<[string, object, HeadersInit]> =
         s.model === LOCAL_MODEL
-          ? [['/v1/chat/completions', body, authHeaders()]]
+          ? []
           : [
               // reasoning_effort none: Nemotron otherwise "thinks" silently first
               // (~1.7s vs 0.6s to first word); every combo model accepts it.
@@ -706,13 +714,14 @@ export function FridayPage() {
       // The brain adds live data, Gmail, PC control, memory and reminders,
       // streamed so speech starts on the first sentence. If it fails before
       // answering, we fall back to plain streaming chat below.
-      if (s.model !== LOCAL_MODEL) {
+      {
+        const local = s.model === LOCAL_MODEL;
         try {
-          const r = await fetch('/v1/friday/reply/stream', {
+          const r = await fetch(local ? '/v1/friday/local' : '/v1/friday/reply/stream', {
             method: 'POST',
             headers: authHeaders({ 'Content-Type': 'application/json' }),
             // events: status frames (effort, tool use) for the orb, mixed into the text
-            body: JSON.stringify({ conversation_id: 'voice', messages, events: true }),
+            body: JSON.stringify({ conversation_id: 'voice', messages, events: !local }),
             signal: abort.signal,
           });
           if (!r.ok || !r.body) throw new Error(`brain ${r.status}`);
@@ -754,7 +763,8 @@ export function FridayPage() {
       }
       if (!full && runId === runIdRef.current) {
         orbBeat('errorAt');
-        setLog((l) => [...l.slice(0, -1), { role: 'system', text: 'No model answered. Check OmniRoute and Ollama.' }]);
+        const error = s.model === LOCAL_MODEL ? 'Check the Friday server and local Ollama.' : 'No model answered. Check OmniRoute and Ollama.';
+        setLog((l) => [...l.slice(0, -1), { role: 'system', text: error }]);
       }
       speak(pending);
       await playing;
@@ -965,6 +975,7 @@ export function FridayPage() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (showPlanner) return; // Native dialog handles Escape, focus and keyboard buttons.
       const typing = (e.target as HTMLElement)?.closest('input, textarea, select');
       if (e.code === 'Space' && !typing) {
         e.preventDefault();
@@ -980,7 +991,7 @@ export function FridayPage() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [actions, navigate, onCore, showSettings, shutdown]);
+  }, [actions, navigate, onCore, showPlanner, showSettings, shutdown]);
 
   useEffect(() => () => shutdown(), [shutdown]);
   // The setup's sentences start with "Friday": don't answer them.
@@ -1031,6 +1042,7 @@ export function FridayPage() {
     };
 
     const frame = (t: number) => {
+      cancelAnimationFrame(raf); // the background ticker may call this too
       raf = requestAnimationFrame(frame);
       const p = phaseRef.current;
       const micLevel = rms(micAnalyserRef.current);
@@ -1110,7 +1122,14 @@ export function FridayPage() {
       drawSphere(g, mesh, c, size * 0.26, t, lvl, col);
     };
     raf = requestAnimationFrame(frame);
+    // Animation frames stop in a background tab, which would stop voice detection
+    // too. A worker's timer keeps running there.
+    const ticker = new Worker(new URL('../lib/ticker.worker.ts', import.meta.url), { type: 'module' });
+    ticker.onmessage = () => {
+      if (document.hidden) frame(performance.now());
+    };
     return () => {
+      ticker.terminate();
       cancelAnimationFrame(raf);
       orb?.dispose();
     };
@@ -1144,15 +1163,15 @@ export function FridayPage() {
       <div className="jv-grid" aria-hidden />
       {/* Credit on every launch and in every screen recording */}
       <div className="jv-splash" aria-hidden>
-        <div className="jv-brand">U·L·T·R·O·N</div>
-        <div className="jv-sub">Open Friday · by Nitish</div>
+        <div className="jv-brand">F·R·I·D·A·Y</div>
+        <div className="jv-sub">Based on Open Ultron · by Nitish</div>
         <div className="jv-sub jv-url">{REPO}</div>
       </div>
 
       <header className="jv-top">
         <div>
-          <div className="jv-brand">U·L·T·R·O·N</div>
-          <div className="jv-sub">Neural interface · online</div>
+          <div className="jv-brand">F·R·I·D·A·Y</div>
+          <div className="jv-sub">Neural interface</div>
           <a className="jv-credit" href={`https://${REPO}`} target="_blank" rel="noopener noreferrer">
             Open Friday · {REPO}
           </a>
@@ -1162,6 +1181,9 @@ export function FridayPage() {
             <span>{now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
             <small>{now.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}</small>
           </div>
+          <button className="jv-icon jv-today" onClick={() => setShowPlanner(true)} aria-label="Today" title="Today's plan">
+            <CalendarCheck size={18} /><span>Today</span>
+          </button>
           <button className="jv-icon" onClick={openActions} aria-label="Activity log" title="Everything Friday did">
             <History size={18} />
           </button>
@@ -1269,6 +1291,7 @@ export function FridayPage() {
         </button>
       </form>
 
+      {showPlanner && <FridayPlanner onClose={() => setShowPlanner(false)} />}
       {actions && (
         <div className="jv-scrim" onClick={() => setActions(null)}>
           <aside className="jv-drawer jv-actions" role="dialog" aria-label="Activity log" onClick={(e) => e.stopPropagation()}>
@@ -1502,6 +1525,14 @@ const CSS = `
 .jv-icon{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--text);cursor:pointer;transition:background .2s,border-color .2s}
 .jv-icon:hover:not(:disabled){background:color-mix(in srgb,var(--acc) 14%,transparent);border-color:var(--acc)}
 .jv-icon:disabled{opacity:.4;cursor:default}
+.jv-icon.jv-today{display:flex;gap:8px;justify-content:center;width:auto;padding:0 14px;background:color-mix(in srgb,var(--acc) 12%,transparent)}
+@media (max-width:620px){
+  .jv-top{padding:12px}
+  .jv-top-right{gap:4px}
+  .jv-top .jv-brand{font-size:15px;letter-spacing:.12em}
+  .jv-top .jv-sub,.jv-top .jv-credit,.jv-today span{display:none}
+  .jv-icon.jv-today{padding:0;width:44px}
+}
 .jv button:focus-visible,.jv input:focus-visible,.jv select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .jv-stage{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(240px,1fr) auto minmax(240px,1fr);gap:24px;align-items:center;padding:0 24px}
 .jv-panel{align-self:stretch;margin:12px 0;display:flex;flex-direction:column;min-height:0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--panel);backdrop-filter:blur(6px);position:relative}

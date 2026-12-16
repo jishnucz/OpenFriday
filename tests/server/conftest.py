@@ -82,3 +82,11 @@ def _finish_connector_syncs(monkeypatch):
                 # A timeout would restore paths/mocks under a live writer.
                 # Tests must release blocked workers in their finally blocks.
                 worker.join()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_cloud_state(monkeypatch):
+    """A simulated cloud outage in one test mustn't make later tests skip the cloud."""
+    from friday.server import friday_brain
+
+    monkeypatch.setattr(friday_brain, "_cloud_down_until", 0.0)

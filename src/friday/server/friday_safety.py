@@ -16,6 +16,8 @@ import re
 import sqlite3
 import threading
 import time
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from typing import Any
 
 from friday.core.paths import get_config_dir
@@ -110,18 +112,22 @@ DB_PATH = get_config_dir() / "friday.db"
 _lock = threading.Lock()
 
 
-def db() -> sqlite3.Connection:
+@contextmanager
+def db() -> Iterator[sqlite3.Connection]:
+    """Commit or roll back, then release the file handle even on Windows."""
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    con = sqlite3.connect(DB_PATH, timeout=10)
-    con.executescript(
-        """
+    with closing(sqlite3.connect(DB_PATH, timeout=10)) as con, con:
+        con.executescript(
+            """
         CREATE TABLE IF NOT EXISTS actions (ts REAL, channel TEXT, tool TEXT, args TEXT, result TEXT);
         CREATE TABLE IF NOT EXISTS memory (id INTEGER PRIMARY KEY, fact TEXT UNIQUE, ts REAL);
         CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY, due REAL, text TEXT, done INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
-        """
-    )
-    return con
+        CREATE TABLE IF NOT EXISTS reminder_repeats (id INTEGER PRIMARY KEY, rule TEXT);
+        CREATE TABLE IF NOT EXISTS reminder_fires (id INTEGER PRIMARY KEY, fired REAL);
+            """
+        )
+        yield con
 
 
 def log_action(channel: str, tool: str, args: Any, result: str) -> None:

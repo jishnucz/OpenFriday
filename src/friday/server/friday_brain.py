@@ -21,21 +21,68 @@ from datetime import datetime
 from email.header import decode_header, make_header
 from email.message import EmailMessage
 from email.utils import parseaddr
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
+from friday.server.friday_models import is_loopback, ollama_url, select_model
 from friday.server.friday_safety import log_action, recent_actions, redact
 
 logger = logging.getLogger(__name__)
 
+
+def _load_key_file() -> None:
+    """Read cloud-keys.env so `friday serve` alone gets the same settings as the desktop app."""
+    from friday.core.paths import get_config_dir
+
+    try:
+        lines = (
+            (get_config_dir() / "cloud-keys.env")
+            .read_text(encoding="utf-8-sig")
+            .splitlines()
+        )
+    except OSError:
+        return
+    for line in lines:
+        k, sep, v = line.strip().partition("=")
+        if (
+            sep
+            and k.strip()
+            and v.strip()
+            and not k.startswith("#")
+            and "\x00" not in line
+        ):
+            os.environ.setdefault(k.strip(), v.strip())  # a value already set wins
+
+
+_load_key_file()
+
 OMNIROUTE = os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128").rstrip("/")
 CLOUD_MODEL = "friday-free"
-LOCAL_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
-LOCAL_MODEL = os.environ.get("OMNIROUTE_LOCAL_FALLBACK", "qwen3.5:2b")
+LOCAL_URL = ollama_url()
+# A refused connect takes ~3.5 s on Windows, paid on every tool round. So connect fast,
+# and after a refusal skip the cloud for a while instead of retrying each round.
+_CLOUD_TIMEOUT = httpx.Timeout(60, connect=1)
+# One client for the loopback calls (Ollama, OmniRoute): each new httpx client re-reads the CA
+# bundle (~1 s on a busy Windows PC) and reconnects, and a reply makes several of these calls.
+_LOOP = httpx.Client(trust_env=False)
+_CLOUD_RETRY_S = 300  # OmniRoute starting later is picked up within 5 minutes
+_cloud_down_until = 0.0
+
+
+def _check_cloud() -> None:
+    if time.monotonic() < _cloud_down_until:
+        raise ConnectionError("cloud brain unreachable a moment ago")
+
+
+def _cloud_failed(exc: Exception) -> None:
+    global _cloud_down_until
+    if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout)):
+        _cloud_down_until = time.monotonic() + _CLOUD_RETRY_S
+
 
 _YES = re.compile(
     r"^\s*(yes|yeah|yep|yup|ok(ay)?|sure|send( it| now)?|go ahead|confirm(ed)?|do it|"
@@ -50,9 +97,11 @@ _PLACEHOLDER = re.compile(
     re.I,
 )
 
+PENDING_SECONDS = 120  # a question left unanswered this long is dropped
+
 # conversation id -> pending draft. ponytail: in-memory, lost on restart
 # (a lost draft is just never sent, which is the safe failure).
-_DRAFTS: dict[str, dict[str, str]] = {}
+_DRAFTS: dict[str, dict[str, Any]] = {}
 _FINAL: dict[str, str] = {}  # conversation id -> private local answer to show as-is
 
 TOOLS = [
@@ -230,19 +279,34 @@ _WMO = {
 }
 
 
+_WEB = httpx.Client(
+    timeout=15
+)  # reused: a new client re-reads the CA bundle (~1 s on Windows)
+_PLACES: dict[str, dict[str, Any]] = {}  # geocoding results; a city doesn't move
+
+
+def geocode(location: str) -> dict[str, Any] | None:
+    """Name, country, coordinates and timezone for a place (Open-Meteo); None if unknown."""
+    place = _PLACES.get(location.lower())
+    if place is None:
+        geo = _WEB.get(
+            "https://geocoding-api.open-meteo.com/v1/search",
+            params={"name": location, "count": 1, "language": "en"},
+        ).json()
+        if not geo.get("results"):
+            return None
+        place = _PLACES.setdefault(location.lower(), geo["results"][0])
+    return place
+
+
 def get_weather(location: str) -> dict[str, Any]:
     location = str(location or "").strip()[:100]
     if not location:
         return {"error": "No location given"}
-    geo = httpx.get(
-        "https://geocoding-api.open-meteo.com/v1/search",
-        params={"name": location, "count": 1, "language": "en"},
-        timeout=15,
-    ).json()
-    if not geo.get("results"):
+    place = geocode(location)
+    if place is None:
         return {"error": f"Place not found: {location}"}
-    place = geo["results"][0]
-    wx = httpx.get(
+    wx = _WEB.get(
         "https://api.open-meteo.com/v1/forecast",
         params={
             "latitude": place["latitude"],
@@ -252,7 +316,6 @@ def get_weather(location: str) -> dict[str, Any]:
             "timezone": "auto",
             "forecast_days": 2,
         },
-        timeout=15,
     ).json()
     cur, day = wx.get("current", {}), wx.get("daily", {})
     return {
@@ -275,6 +338,9 @@ def get_weather(location: str) -> dict[str, Any]:
             "max_c": (day.get("temperature_2m_max") or [None, None])[1],
             "min_c": (day.get("temperature_2m_min") or [None, None])[1],
             "sky": _WMO.get((day.get("weather_code") or [None, None])[1], "unknown"),
+            "rain_chance_pct": (
+                day.get("precipitation_probability_max") or [None, None]
+            )[1],
         },
     }
 
@@ -335,6 +401,10 @@ _GUARD_CORE_TOOLS = (
     "You also have memory (remember, recall, forget), reminders (set_reminder, list_reminders, cancel_reminder), "
     "Google Calendar (calendar_events, add_calendar_event), morning_brief, read_screen (private, local), "
     "media_control, set_brightness, files (find_files, open_file, move_file), read_clipboard, lock_pc and power. "
+    "For daily life: tasks (add_task, list_tasks, complete_task), set_reminder with 'repeat' for repeating "
+    "reminders, snooze_reminder, deliveries (package status from shipping emails), github_notifications, "
+    "expenses (log_expense, spending, undo_expense, export_expenses), habits (log_habit, habit_streaks), "
+    "notes (take_note, search_notes, delete_note), weekly_review and join_meeting. "
 )
 _GUARD_BUGBOUNTY = (
     "For authorized bug-bounty work you have bugbounty_scope (start/show a session for a program the user is "
@@ -385,11 +455,18 @@ def _modules() -> tuple[Any, ...]:
     from friday.server import (
         assistant_tools,
         browser_control,
+        life_tools,
         pc_control,
         sentinel_mode,
     )
 
-    modules: list[Any] = [pc_control, browser_control, assistant_tools, sentinel_mode]
+    modules: list[Any] = [
+        pc_control,
+        browser_control,
+        assistant_tools,
+        life_tools,
+        sentinel_mode,
+    ]
     if desktop_control_enabled():
         from friday.server import desktop_control
 
@@ -411,18 +488,105 @@ def persona(text: str) -> str:
     return OmniRouteEngine._persona(text)
 
 
-def _local(messages: list[dict[str, Any]]) -> dict[str, Any]:
-    r = httpx.post(
-        f"{LOCAL_URL}/v1/chat/completions",
-        json={
-            "model": LOCAL_MODEL,
-            "messages": [m for m in messages if m.get("role") != "tool"],
-            "max_tokens": 700,
+# Multi-step browser/desktop/bug-bounty tools are left to the cloud brain: a small local
+# model handles them poorly and their schemas would crowd its context.
+_CLOUD_ONLY_TOOLS = ("browser_", "desktop_", "bugbounty_")
+
+
+def _local_tools() -> list[dict[str, Any]]:
+    return [
+        t for t in _tools() if not t["function"]["name"].startswith(_CLOUD_ONLY_TOOLS)
+    ]
+
+
+def _to_ollama(m: dict[str, Any]) -> dict[str, Any]:
+    """OpenAI-style message -> Ollama /api/chat (tool-call arguments as objects)."""
+    if m.get("role") == "tool":
+        return {"role": "tool", "content": str(m.get("content") or "")}
+    out = {"role": m.get("role"), "content": m.get("content") or ""}
+    if m.get("tool_calls"):
+        calls = []
+        for c in m["tool_calls"]:
+            fn = c.get("function") or {}
+            args = fn.get("arguments") or {}
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args or "{}")
+                except json.JSONDecodeError:
+                    args = {}
+            calls.append({"function": {"name": fn.get("name", ""), "arguments": args}})
+        out["tool_calls"] = calls
+    return out
+
+
+def _local(messages: list[dict[str, Any]], tools: bool = False) -> dict[str, Any]:
+    """The local Ollama model, with Friday's everyday tools so it works fully offline.
+
+    Native /api/chat (not /v1) so the context can fit the tool list; same num_ctx and
+    num_gpu as screen reading, so switching between them doesn't reload the model.
+    """
+    model = select_model(LOCAL_URL)
+    if model.lower().endswith((":cloud", "-cloud")):
+        return {
+            "role": "assistant",
+            "content": "Choose an installed local Ollama model for offline chat.",
+        }
+    body: dict[str, Any] = {
+        "model": model,
+        "messages": [_to_ollama(m) for m in messages],
+        "stream": False,
+        "think": False,
+        "options": {
+            "num_ctx": 8192,
+            "num_predict": 700,
+            "num_gpu": int(os.environ.get("FRIDAY_NUM_GPU", "999")),
         },
-        timeout=120,
-    )
-    r.raise_for_status()
-    return r.json()["choices"][0]["message"]
+    }
+    if tools:
+        body["tools"] = _local_tools()
+    try:
+        r = _LOOP.post(f"{LOCAL_URL}/api/chat", json=body, timeout=180)
+        r.raise_for_status()
+    except httpx.HTTPError as exc:  # say what's wrong instead of a 500
+        logger.warning("Local model %s failed (%s)", model, exc)
+        missing = (
+            isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code == 404
+        )
+        return {
+            "role": "assistant",
+            "tool_calls": None,
+            "content": f"My local model isn't installed. Run: ollama pull {model}"
+            if missing
+            else "I can't reach the cloud or my local brain right now. Check the internet, or start Ollama.",
+        }
+    try:
+        payload = r.json()
+        msg = payload.get("message") if isinstance(payload, dict) else None
+    except ValueError:
+        msg = None
+    if not isinstance(msg, dict) or not (msg.get("content") or msg.get("tool_calls")):
+        return {
+            "role": "assistant",
+            "content": "Ollama returned an empty or invalid reply. Please try again.",
+        }
+    calls = [
+        {
+            "id": f"local-{i}",
+            "type": "function",
+            "function": {
+                "name": (c.get("function") or {}).get("name", ""),
+                "arguments": args if isinstance(args, str) else json.dumps(args),
+            },
+        }
+        for i, c in enumerate(msg.get("tool_calls") or [])
+        if isinstance(c, dict) and isinstance(c.get("function"), dict)
+        for args in [c["function"].get("arguments", {})]
+    ]
+    return {
+        "role": "assistant",
+        "content": msg.get("content") or "",
+        "tool_calls": calls or None,
+    }
 
 
 def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
@@ -436,14 +600,16 @@ def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
     if tools:
         body["tools"] = _tools()
     try:
-        r = httpx.post(f"{OMNIROUTE}/v1/chat/completions", json=body, timeout=60)
+        _check_cloud()
+        r = _LOOP.post(
+            f"{OMNIROUTE}/v1/chat/completions", json=body, timeout=_CLOUD_TIMEOUT
+        )
         r.raise_for_status()
         return r.json()["choices"][0]["message"]
     except Exception as exc:
-        logger.warning(
-            "Cloud brain failed (%s); using local %s without tools", exc, LOCAL_MODEL
-        )
-        return _local(messages)
+        _cloud_failed(exc)
+        logger.warning("Cloud brain failed (%s); using Ollama", exc)
+        return _local(messages, tools)
 
 
 def _chat_stream(messages: list[dict[str, Any]]):  # -> Generator[str, None, dict]
@@ -459,8 +625,12 @@ def _chat_stream(messages: list[dict[str, Any]]):  # -> Generator[str, None, dic
     }
     content, calls = "", {}
     try:
-        with httpx.stream(
-            "POST", f"{OMNIROUTE}/v1/chat/completions", json=body, timeout=60
+        _check_cloud()
+        with _LOOP.stream(
+            "POST",
+            f"{OMNIROUTE}/v1/chat/completions",
+            json=body,
+            timeout=_CLOUD_TIMEOUT,
         ) as r:
             r.raise_for_status()
             for line in r.iter_lines():
@@ -488,19 +658,21 @@ def _chat_stream(messages: list[dict[str, Any]]):  # -> Generator[str, None, dic
                     slot["function"]["name"] = (
                         slot["function"]["name"] or fn.get("name") or ""
                     )
-                    slot["function"]["arguments"] += fn.get("arguments") or ""
+                    fragment = fn.get("arguments") or ""
+                    slot["function"]["arguments"] += (
+                        json.dumps(fragment) if isinstance(fragment, dict) else fragment
+                    )
+        if not content.strip() and not calls:
+            raise ValueError("Cloud stream ended without a reply")
     except Exception as exc:
-        if content or calls:
+        if content.strip() or calls:
             raise
-        logger.warning(
-            "Cloud brain stream failed (%s); using local %s without tools",
-            exc,
-            LOCAL_MODEL,
-        )
-        msg = _local(messages)
+        _cloud_failed(exc)
+        logger.warning("Cloud brain stream failed (%s); using Ollama with tools", exc)
+        msg = _local(messages, tools=True)
         if msg.get("content"):
             yield msg["content"]
-        return msg
+        return {**msg, "_local": True}
     return {
         "role": "assistant",
         "content": content,
@@ -511,6 +683,10 @@ def _chat_stream(messages: list[dict[str, Any]]):  # -> Generator[str, None, dic
 def _run_tool(conv: str, name: str, args: dict[str, Any], said: str = "") -> str:
     """Run a tool; the result is redacted (secrets, OTPs, cards) before the cloud sees it, and logged."""
     result = _run_tool_raw(conv, name, args, said)
+    if result.startswith(
+        "Only "
+    ):  # a safety gate refused; small models report that as success
+        result = f"NOT DONE, nothing was changed. {result} Tell the user it wasn't done; they can say it directly."
     result = redact(result)
     try:
         log_action(conv, name, args, result)
@@ -545,6 +721,7 @@ def _run_tool_raw(conv: str, name: str, args: dict[str, Any], said: str = "") ->
             if isinstance(result, dict) and "confirm" in result:
                 # Risky PC action: hold it; plain code runs it only after a yes.
                 _DRAFTS[conv] = {
+                    "ts": time.time(),
                     "kind": "pc",
                     "mod": mod.__name__,
                     "say": result["confirm"],
@@ -593,6 +770,7 @@ def _run_tool_raw(conv: str, name: str, args: dict[str, Any], said: str = "") ->
                     "ask the user who it should go to, or use 'me' if they mean themself."
                 )
             _DRAFTS[conv] = {
+                "ts": time.time(),
                 "to": to,
                 "subject": str(args.get("subject", "")).strip(),
                 "body": str(args.get("body", "")).strip(),
@@ -692,163 +870,8 @@ def _approved(conv: str, draft: dict[str, Any], last: str) -> str | None:
 _TEXT_CALL_START = re.compile(r"<(tool_call|function=)")
 
 # -- instant commands ----------------------------------------------------------
-# Simple one-step commands skip the model entirely (~0.1 s instead of ~1-4 s).
-# A local LLM was measured slower than the cloud here (2.6 s vs 0.8 s to first
-# word on a GTX 1650), so plain pattern matching is the fast path. Patterns are
-# anchored to the whole sentence: anything longer or compound goes to the cloud.
-_FILLER = re.compile(
-    r"^\W*((hey|ok|okay)\s+)?(friday\W+)?(please\s+|can you\s+|could you\s+)?|\W*(please|friday|sir)?\W*$",
-    re.I,
-)
-_N = r"(\d{1,3})\s*(%|percent)?"
-_VOICE_SETUP = {"at": 0.0}  # the Friday window opens its voice setup when this moves
-
-
-def _voice_setup() -> str:
-    _VOICE_SETUP["at"] = time.time()
-    return "Opening the voice setup. Read each sentence on screen when you're ready."
-
-
-def _forget_voice() -> str:
-    from friday import voice_id
-
-    if voice_id.forget():
-        return "Done. I'll answer any voice again."
-    return "I haven't learned your voice yet, so there's nothing to forget."
-
-
-_INSTANT: list[tuple[re.Pattern[str], Any]] = [
-    (
-        re.compile(r"(please )?(forget|delete|reset) my voice( please)?[.!]?", re.I),
-        lambda m: _forget_voice(),
-    ),
-    (
-        re.compile(
-            r"(please )?(learn|train on|record|set up|remember) my voice( please)?[.!]?",
-            re.I,
-        ),
-        lambda m: _voice_setup(),
-    ),
-    (
-        re.compile(
-            r"(what('?s| is) the )?time( is it)?( now)?|what time is it( now)?|time kya hai",
-            re.I,
-        ),
-        lambda m: f"It's {datetime.now():%I:%M %p}.".replace(" 0", " "),
-    ),
-    (
-        re.compile(
-            r"what('?s| is) (the )?(date|day)( today)?|what day is (it|today)|today'?s date",
-            re.I,
-        ),
-        lambda m: f"Today is {datetime.now():%A, %d %B %Y}.",
-    ),
-    (
-        re.compile(rf"(set )?(the )?volume (to |at )?{_N}", re.I),
-        lambda m: ("media_control", {"action": "set_volume", "level": int(m.group(4))}),
-    ),
-    (
-        re.compile(
-            r"(turn )?(the )?volume (up|down)|(increase|raise) (the )?volume|(decrease|lower|reduce) (the )?volume",
-            re.I,
-        ),
-        lambda m: (
-            "media_control",
-            {
-                "action": "volume_down"
-                if re.search(r"down|decrease|lower|reduce", m.group(0), re.I)
-                else "volume_up"
-            },
-        ),
-    ),
-    (
-        re.compile(r"(un)?mute( the)?( sound| audio| volume)?", re.I),
-        lambda m: ("media_control", {"action": "mute"}),
-    ),
-    (
-        re.compile(r"(pause|play|resume)( the)?( music| song| video| media)?", re.I),
-        lambda m: ("media_control", {"action": "play_pause"}),
-    ),
-    (
-        re.compile(
-            r"(next|skip)( the)?( song| track| video)?|play (the )?next( song| track)?",
-            re.I,
-        ),
-        lambda m: ("media_control", {"action": "next"}),
-    ),
-    (
-        re.compile(
-            r"(previous|last)( song| track| video)|play (the )?previous( song| track)?",
-            re.I,
-        ),
-        lambda m: ("media_control", {"action": "previous"}),
-    ),
-    (
-        re.compile(rf"(set )?(the )?(screen )?brightness (to |at )?{_N}", re.I),
-        lambda m: ("set_brightness", {"level": int(m.group(5))}),
-    ),
-    (
-        re.compile(r"lock (my |the )?(pc|computer|laptop|screen|system)", re.I),
-        lambda m: ("lock_pc", {}),
-    ),
-    (
-        re.compile(
-            r"(what('?s| is) on|describe|read|look at|check) (my |the )?screen( right now| now)?"
-            r"|what am i (looking at|seeing)( right now)?",
-            re.I,
-        ),
-        lambda m: ("read_screen", {"question": "What is on this screen?"}),
-    ),
-    (
-        # Any short request naming the humanoid look ("change to humanoid", "humanoid version please",
-        # "turn off sentinel", "back to the orb"); questions about it go to the model.
-        re.compile(
-            r"(?!.*\b(what|why|how|who|when|is|are|does|do|can|explain|tell me about)\b)"
-            r"(?=.*\b(sentinel|humanoid|hologram|human (form|version|mode|look|avatar)|orb)\b).{0,70}",
-            re.I,
-        ),
-        lambda m: (
-            "sentinel_mode",
-            {
-                "on": not re.search(
-                    r"\b(off|close|stop|exit|quit|leave|disable|deactivate|hide|back)\b|\borb\b",
-                    m.group(0),
-                    re.I,
-                )
-            },
-        ),
-    ),
-    (
-        re.compile(r"(open|launch|start) ([a-z][a-z ]{1,30})", re.I),
-        lambda m: ("open_app", {"name": m.group(2).strip()}),
-    ),
-]
-
-
-def _instant(conv: str, said: str) -> str | None:
-    text = _FILLER.sub("", said.strip())
-    for pat, act in _INSTANT:
-        m = pat.fullmatch(text)
-        if not m:
-            continue
-        out = act(m)
-        if isinstance(out, str):
-            return out
-        name, args = out
-        if name == "open_app":
-            from friday.server import pc_control
-
-            key = args["name"].lower()
-            # Only well-known apps; anything else ("open wikipedia and press F12") needs the model.
-            if (
-                key not in pc_control._ALIASES
-                and key not in pc_control._start_menu_shortcuts()
-            ):
-                return None
-        result = _run_tool(conv, name, args, said)
-        return _FINAL.pop(conv, result)  # read_screen's private answer
-    return None
-
+# Everyday sentences answered without a model call live in friday_instant.py.
+from friday.server.friday_instant import _VOICE_SETUP, _instant  # noqa: E402
 
 # Speech recognizers (browser and Whisper) mishear these; fix them before the model sees them.
 # ponytail: a small regex list, grow it from what desktop.log / the HUD actually hears.
@@ -945,6 +968,8 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
         "",
     )
     draft = _DRAFTS.pop(conv, None)
+    if draft and time.time() - draft.get("ts", time.time()) > PENDING_SECONDS:
+        draft = None
     if draft is not None:
         done = _approved(conv, draft, last)
         if done is not None:
@@ -981,7 +1006,7 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
         live = None
     if live and not re.search(r'Tool failed|"error"|:\n\[\]$', live):
         yield {"type": "effort", "level": "normal", "round": 0}
-        logger.warning("friday prefetch -> %s", live[:160].replace("\n", " "))
+        logger.debug("Friday prefetch completed")
         convo.append(
             {
                 "role": "system",
@@ -990,14 +1015,18 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
                 + live,
             }
         )
-    nudged = shown = False
+    nudged = shown = local_turn = False
     rounds = 0
     for _ in range(
         12
     ):  # bounded tool rounds (the model often does one click per round)
-        gen = _chat_stream(convo)
+        # Once we fall back, keep the rest of this request (including tool data)
+        # on Ollama, even if the gateway comes back mid-turn.
+        gen = None if local_turn else _chat_stream(convo)
         buf, live, muted = "", False, False
-        while True:
+        if gen is None:
+            msg = _local(convo, tools=True)
+        while gen is not None:
             try:
                 delta = next(gen)
             except StopIteration as stop:
@@ -1023,6 +1052,7 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
                 live = True
                 yield (" " if shown else "") + buf.lstrip()
                 shown = True
+        local_turn = local_turn or bool(msg.get("_local"))
         content = msg.get("content") or ""
         calls = msg.get("tool_calls") or _text_tool_calls(content)
         if not calls:
@@ -1060,19 +1090,23 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
         }
         for call in calls:
             fn = call.get("function", {})
+            if local_turn and fn.get("name", "") not in {
+                t["function"]["name"] for t in _local_tools()
+            }:
+                yield " That tool isn't available in the local model."
+                return
             try:
-                args = json.loads(fn.get("arguments") or "{}")
+                raw = fn.get("arguments", "{}")
+                args = json.loads(raw) if isinstance(raw, str) else raw
             except json.JSONDecodeError:
-                args = {}
+                args = None
+            if not isinstance(args, dict):
+                yield " I couldn't read the tool arguments. I skipped that action."
+                return
             yield {"type": "tool", "name": fn.get("name", ""), "phase": "start"}
             result = _run_tool(conv, fn.get("name", ""), args, last)
             yield {"type": "tool", "name": fn.get("name", ""), "phase": "end"}
-            logger.warning(
-                "friday tool %s %s -> %s",
-                fn.get("name"),
-                json.dumps(args)[:200],
-                result[:160].replace("\n", " "),
-            )
+            logger.debug("Friday tool finished: %s", fn.get("name"))
             convo.append(
                 {"role": "tool", "tool_call_id": call.get("id", ""), "content": result}
             )
@@ -1084,7 +1118,7 @@ def reply_events(conv: str, messages: list[dict[str, Any]]):
         if conv in _FINAL:
             yield (" " if shown else "") + _FINAL.pop(conv)
             return
-    msg = _chat(convo, tools=False)
+    msg = _local(convo, tools=False) if local_turn else _chat(convo, tools=False)
     # Out of rounds: never show raw "<tool_call>" text to the user.
     text = re.sub(
         r"<tool_call>.*?(</tool_call>|$)", "", msg.get("content") or "", flags=re.S
@@ -1164,6 +1198,77 @@ def _check(request: Request, json_body: bool = False) -> None:
         "application/json"
     ):
         raise HTTPException(status_code=415, detail="JSON required")
+
+
+@friday_router.post("/v1/friday/local")
+def friday_local(command: _ReplyRequest, request: Request) -> Response:
+    """Local HUD commands and chat bypass web prefetch and the cloud gateway."""
+    _check(request, json_body=True)
+    last = command.messages[-1] if command.messages else {}
+    if last.get("role") != "user" or not isinstance(last.get("content"), str):
+        raise HTTPException(422, "Expected a user message.")
+    result = _instant("local", last["content"])
+    if result is None:
+        if not is_loopback(LOCAL_URL):
+            raise HTTPException(409, "Local chat requires Ollama on this PC.")
+        result = _local(command.messages)["content"]
+    return Response(
+        result, media_type="text/plain", headers={"Cache-Control": "no-store"}
+    )
+
+
+class _PlannerChange(BaseModel, extra="forbid"):
+    action: Literal["add", "complete", "move", "reopen", "habit"]
+    id: int | None = Field(default=None, gt=0, le=2**63 - 1, strict=True)
+    title: str = Field(default="", max_length=200)
+    due: Literal["today", "tomorrow", ""] = ""
+
+
+@friday_router.get("/v1/friday/today")
+def friday_today(request: Request, response: Response) -> dict[str, Any]:
+    _check(request)
+    from friday.server.life_tools import today_plan
+
+    response.headers["Cache-Control"] = "no-store"
+    return today_plan()
+
+
+@friday_router.post("/v1/friday/today")
+def friday_change_today(
+    change: _PlannerChange, request: Request, response: Response
+) -> dict[str, Any]:
+    """Translate explicit HUD buttons to the same audited tools used by voice."""
+    _check(request, json_body=True)
+    title = change.title.strip()
+    action, tid = change.action, change.id
+    if action in ("add", "habit") and not title:
+        raise HTTPException(422, "A name is required.")
+    if action == "add":
+        result = _run_tool(
+            "planner", "add_task", {"title": title, "due": change.due}, "add task"
+        )
+    elif action == "habit":
+        if not re.fullmatch(r"[a-z0-9 ]{1,40}", title):
+            raise HTTPException(422, "Invalid habit name.")
+        result = _run_tool("planner", "log_habit", {"habit": title}, "log my habit")
+    elif not tid:
+        raise HTTPException(422, "Choose a task.")
+    elif action == "complete":
+        result = _run_tool(
+            "planner", "complete_task", {"id_or_text": str(tid)}, f"complete task {tid}"
+        )
+    elif action == "reopen":
+        result = _run_tool("planner", "reopen_task", {"id": tid}, f"reopen task {tid}")
+    elif change.due:
+        result = _run_tool(
+            "planner",
+            "reschedule_task",
+            {"id": tid, "due": change.due},
+            f"move task {tid} to {change.due}",
+        )
+    else:
+        raise HTTPException(422, "Choose a date.")
+    return {"message": result, "plan": friday_today(request, response)}
 
 
 @friday_router.get("/v1/friday/apps")
@@ -1311,10 +1416,31 @@ async def friday_voice_check(request: Request, rate: int = 16000) -> dict[str, A
 
     if not voice_id.active():
         return {"owner": True, "score": None}
-    body = await request.body()
-    if not 8000 <= rate <= 96000 or len(body) > rate * 2 * 30:
-        raise HTTPException(status_code=413, detail="Clip too long")
-    pcm = np.frombuffer(body[: len(body) // 2 * 2], np.int16).astype(np.float32)
+    if not 8000 <= rate <= 96000:
+        raise HTTPException(
+            status_code=400, detail="Sample rate must be between 8000 and 96000 Hz"
+        )
+
+    max_bytes = rate * 2 * 30  # 16-bit mono PCM, at most 30 seconds
+    content_length = request.headers.get("content-length")
+    if content_length is not None:
+        try:
+            if int(content_length) > max_bytes:
+                raise HTTPException(status_code=413, detail="Clip too long")
+        except ValueError:
+            raise HTTPException(
+                status_code=400, detail="Invalid Content-Length"
+            ) from None
+
+    # Do not call request.body(): it buffers the entire upload before a size
+    # check, allowing an oversized request to consume unbounded memory.
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > max_bytes:
+            raise HTTPException(status_code=413, detail="Clip too long")
+        body.extend(chunk)
+
+    pcm = np.frombuffer(bytes(body[: len(body) // 2 * 2]), np.int16).astype(np.float32)
     clip = np.interp(  # resample to 16 kHz
         np.arange(0, len(pcm), rate / voice_id.SR), np.arange(len(pcm)), pcm / 32768
     ).astype(np.float32)
@@ -1434,6 +1560,13 @@ if __name__ == "__main__":  # quick self-check of the confirmation rules
     _run_tool = lambda conv, name, args, said="": (  # noqa: E731
         f"{name} {json.dumps(args, sort_keys=True)}"
     )
+    import sys
+
+    from friday.server import friday_instant
+
+    # Run as a script this module is __main__, not friday.server.friday_brain; point the
+    # instant commands at this copy, or they would reach the real tools and change the PC.
+    friday_instant._brain = lambda: sys.modules[__name__]
     routes = {
         "Friday, what's the time?": "It's",
         "set volume to 40%": 'media_control {"action": "set_volume", "level": 40}',
@@ -1451,7 +1584,8 @@ if __name__ == "__main__":  # quick self-check of the confirmation rules
     for cloud in (
         "open wikipedia in your browser and press F12",
         "play despacito on youtube",
-        "what's the time in London",
+        "how many days until my exam",
+        "is it down",
         "set volume to 40 and open chrome",
         "open my mail",
     ):

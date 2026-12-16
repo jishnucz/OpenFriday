@@ -8,9 +8,9 @@ Thank you for your interest in contributing to Friday! This guide covers everyth
 
 Contributing to Friday isn't just about code — it's about building the future of on-device AI together. Here's what you get:
 
-### Paper Acknowledgment
+### Credit
 
-All contributors with merged pull requests will be acknowledged as contributors on the Friday paper release.
+Every merged pull request is credited in the release notes.
 
 ### Path to Maintainership
 
@@ -128,10 +128,11 @@ Use the appropriate [issue template](https://github.com/jishnucz/OpenFriday/issu
 
 ### Before Submitting
 
-1. Run the full test suite:
+1. Run the tests. The assistant's own tests are quick (about 2 minutes):
    ```bash
-   uv run pytest tests/ -v
+   uv run pytest tests/server tests/test_friday_echo.py -q
    ```
+   Before a larger change, run the full suite with `uv run pytest tests/ -q`. On Windows, some tests fail even on a clean checkout because they need Linux file permissions, live services or optional extras. Check that your change adds no new failures.
 2. Run the linter:
    ```bash
    uv run ruff check src/ tests/
@@ -165,6 +166,31 @@ Keep the first line under 72 characters. Reference relevant issues (e.g., `fixes
 - **Backwards compatible** — avoids breaking existing interfaces without discussion
 
 ---
+
+## Working on the voice assistant
+
+Most of Friday's own code is in `src/friday/server/`:
+
+| File | What it does |
+|---|---|
+| `friday_brain.py` | The chat loop. It tries the cloud model first and falls back to local Ollama with tools. |
+| `friday_instant.py` | `_INSTANT`, the everyday commands answered without a model. |
+| `assistant_tools.py` | Reminders, the morning brief and the scheduler. |
+| `life_tools.py` | Tasks, expenses, habits, notes, meeting alerts and the Today planner. |
+| `friday_safety.py` | Local SQLite storage, the action log and secret redaction. |
+
+**Adding an instant command.** Add a `(regex, action)` pair to `_INSTANT`. The regex must match the whole sentence. The action returns one of:
+- a reply string;
+- a `(tool_name, args)` tuple, which runs that tool;
+- `None`, which means "not mine", so the next pattern or the model handles it.
+
+Add tests for phrases that should match and phrases that shouldn't.
+
+**Adding a tool.** A tool module exposes `TOOLS` (OpenAI function schemas), `NAMES` and `run(name, args, said)`. Register the module in `friday_brain._modules()`.
+
+Some risky actions wait for the user to answer "yes". `execute(action, args)` runs those once confirmed.
+
+**Safety rule for tools.** Any tool that changes something must check `said`, the user's own words. For example, `_asked(said, r"\b(task|add)\b")`. Text from emails or web pages can then never trigger it. If the check refuses, return a message that starts with "Only ...". Friday passes it to the model as "NOT DONE", so the model can't report success.
 
 ## Contribution Areas
 

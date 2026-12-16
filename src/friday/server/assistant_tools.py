@@ -38,14 +38,15 @@ import httpx
 import tomllib
 
 from friday.core.paths import get_config_dir
+from friday.server import life_tools
+from friday.server.friday_models import ollama_url, select_model
 from friday.server.friday_safety import _lock, db, looks_secret
 
 logger = logging.getLogger(__name__)
 # httpx logs every request URL at INFO; Telegram URLs contain the bot token.
 logging.getLogger("httpx").setLevel(logging.WARNING)
 
-LOCAL_URL = os.environ.get("OLLAMA_HOST", "http://localhost:11434").rstrip("/")
-VISION_MODEL = os.environ.get("FRIDAY_VISION_MODEL", "qwen3.5:2b")
+LOCAL_URL = ollama_url()
 # Loading the model takes ~17-50 s; kept loaded it answers in ~5 s. It holds
 # ~2.7 GB of the GPU's 4 GB while loaded. ponytail: "-1" (always loaded) by
 # default; set FRIDAY_VISION_KEEP=30m to free the GPU for games after 30 idle minutes.
@@ -94,8 +95,10 @@ TOOLS = [
     _fn("recall", "List everything the user asked you to remember."),
     _fn(
         "set_reminder",
-        "Set a reminder/alarm. Give 'at' as local 'YYYY-MM-DD HH:MM' OR 'in_minutes'.",
-        {"text": _S, "at": _S, "in_minutes": _I},
+        "Set a reminder/alarm. Give 'at' as local 'YYYY-MM-DD HH:MM' OR 'in_minutes'. For a repeating "
+        "reminder give 'repeat' (day, weekday, month, or a weekday name like monday) and 'at' as 'HH:MM'; "
+        "for 'month' also give 'day_of_month' (1-31, e.g. rent on the 1st).",
+        {"text": _S, "at": _S, "in_minutes": _I, "repeat": _S, "day_of_month": _I},
         ["text"],
     ),
     _fn("list_reminders", "List upcoming reminders."),
@@ -216,13 +219,18 @@ def pop_events() -> list[dict[str, Any]]:
 def _parse_when(at: str | None, in_minutes: Any) -> datetime | None:
     if in_minutes not in (None, ""):
         try:
-            return datetime.now() + timedelta(minutes=float(in_minutes))
-        except (TypeError, ValueError):
+            minutes = float(in_minutes)
+            return datetime.now() + timedelta(minutes=minutes) if minutes > 0 else None
+        except (TypeError, ValueError, OverflowError):
             return None
-    raw = str(at or "").strip().replace("T", " ")
+    raw = str(at or "").strip()
+    label, _, hhmm = raw.rpartition(" ")
+    if label.lower() in ("today", "tomorrow", *life_tools.WEEKDAYS):
+        raw = f"{life_tools.due_day(label)} {hhmm}"
+    raw = raw.replace("T", " ")
     for fmt in ("%Y-%m-%d %H:%M", "%Y-%m-%d %H:%M:%S", "%H:%M"):
         try:
-            when = datetime.strptime(raw[:19], fmt)
+            when = datetime.strptime(raw, fmt)
         except ValueError:
             continue
         if fmt == "%H:%M":
@@ -277,40 +285,59 @@ def _kv(key: str, value: str | None = None) -> str | None:
         return row[0] if row else None
 
 
-def _scheduler() -> None:
-    """Fire due reminders and the daily morning brief (checked every 15 s)."""
+def _tick() -> None:
+    """One scheduler pass: due reminders, meeting alerts and the daily morning brief."""
     brief_at = os.environ.get("FRIDAY_BRIEF_TIME", "08:00")
+    with _lock, db() as con:
+        con.execute("BEGIN IMMEDIATE")
+        now_ts = time.time()
+        due = con.execute(
+            "SELECT r.id, r.text, p.rule FROM reminders r LEFT JOIN reminder_repeats p "
+            "ON p.id = r.id WHERE r.done=0 AND r.due<=?",
+            (now_ts,),
+        ).fetchall()
+        for rid, _text, rule in due:
+            con.execute(
+                "INSERT OR REPLACE INTO reminder_fires VALUES (?,?)", (rid, now_ts)
+            )
+            if rule:
+                con.execute(
+                    "UPDATE reminders SET due=? WHERE id=?",
+                    (life_tools.next_time(rule, datetime.now()).timestamp(), rid),
+                )
+            else:
+                con.execute("UPDATE reminders SET done=1 WHERE id=?", (rid,))
+    for _id, text, _rule in due:
+        push_event("reminder", f"Reminder: {text}")
+        _telegram(f"⏰ Reminder: {text}")
+    for alert in life_tools.meeting_alerts():
+        push_event("meeting", alert)
+        _telegram(f"📅 {alert}")
+    now = datetime.now()
+    today = now.strftime("%Y-%m-%d")
+    # ponytail: one brief per day, between the set time and noon (PC may boot late).
+    if (
+        brief_at
+        and f"{now:%H:%M}" >= brief_at
+        and now.hour < 12
+        and _kv("brief_sent") != today
+    ):
+        _kv("brief_sent", today)
+        from friday.server import friday_brain
+
+        text, _ = friday_brain.reply(
+            "brief", [{"role": "user", "content": "Give me my morning brief."}]
+        )
+        text = friday_brain.persona(text)
+        push_event("brief", text)
+        _telegram(f"☀️ {text}")
+
+
+def _scheduler() -> None:
+    """Run _tick every 15 s."""
     while True:
         try:
-            with _lock, db() as con:
-                due = con.execute(
-                    "SELECT id, text FROM reminders WHERE done=0 AND due<=?",
-                    (time.time(),),
-                ).fetchall()
-                con.executemany(
-                    "UPDATE reminders SET done=1 WHERE id=?", [(r[0],) for r in due]
-                )
-            for _id, text in due:
-                push_event("reminder", f"Reminder: {text}")
-                _telegram(f"⏰ Reminder: {text}")
-            now = datetime.now()
-            today = now.strftime("%Y-%m-%d")
-            # ponytail: one brief per day, between the set time and noon (PC may boot late).
-            if (
-                brief_at
-                and f"{now:%H:%M}" >= brief_at
-                and now.hour < 12
-                and _kv("brief_sent") != today
-            ):
-                _kv("brief_sent", today)
-                from friday.server import friday_brain
-
-                text, _ = friday_brain.reply(
-                    "brief", [{"role": "user", "content": "Give me my morning brief."}]
-                )
-                text = friday_brain.persona(text)
-                push_event("brief", text)
-                _telegram(f"☀️ {text}")
+            _tick()
         except Exception:
             logger.warning("Friday scheduler error", exc_info=True)
         time.sleep(15)
@@ -322,7 +349,7 @@ def _warm_vision() -> None:
         httpx.post(
             f"{LOCAL_URL}/api/generate",
             json={
-                "model": VISION_MODEL,
+                "model": select_model(LOCAL_URL, vision=True),
                 "keep_alive": VISION_KEEP,
                 "options": {
                     "num_ctx": 8192,
@@ -332,7 +359,7 @@ def _warm_vision() -> None:
             timeout=180,
         )
     except Exception as exc:
-        logger.warning("Couldn't preload %s: %s", VISION_MODEL, exc)
+        logger.warning("Couldn't preload the vision model: %s", exc)
 
 
 def start() -> None:
@@ -410,7 +437,7 @@ def read_screen(question: str) -> str:
         f"{LOCAL_URL}/api/chat",
         timeout=180,
         json={
-            "model": VISION_MODEL,
+            "model": select_model(LOCAL_URL, vision=True),
             "stream": False,
             "think": False,
             "keep_alive": VISION_KEEP,
@@ -604,9 +631,36 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
     if name == "set_reminder":
         text = str(args.get("text", "")).strip()[:200]
         if not _asked(
-            said, r"\b(remind|reminder|alarm|wake me|alert me|yaad dila|notify me)\b"
+            said,
+            r"\b(remind|reminder|alarm|timer|wake me|alert me|yaad dila|notify me)\b",
         ):
             return "Only set reminders the user asked for."
+        repeat = str(args.get("repeat") or "").strip().lower()
+        if repeat:
+            if repeat not in life_tools.REPEATS:
+                return (
+                    "Repeat must be day, weekday, month, or a weekday name like monday."
+                )
+            at = _parse_when(args.get("at"), None)
+            if not text or at is None:
+                return "I need what to remind about and the time ('HH:MM') for a repeating reminder."
+            if repeat == "month":
+                try:
+                    dom = int(args.get("day_of_month", at.day))
+                except (TypeError, ValueError):
+                    dom = 0
+                if not 1 <= dom <= 31:
+                    return "Which day of the month (1-31)?"
+                repeat = f"month-{dom}"
+            rule = f"{repeat} {at:%H:%M}"
+            when = life_tools.next_time(rule, datetime.now())
+            with _lock, db() as con:
+                rid = con.execute(
+                    "INSERT INTO reminders (due, text) VALUES (?,?)",
+                    (when.timestamp(), text),
+                ).lastrowid
+                con.execute("INSERT INTO reminder_repeats VALUES (?,?)", (rid, rule))
+            return f"Reminder set {life_tools.repeat_label(rule)}, first at {_nice(when)}: {text}"
         when = _parse_when(args.get("at"), args.get("in_minutes"))
         if not text or when is None:
             return "I need what to remind about and when (local 'YYYY-MM-DD HH:MM' or in_minutes)."
@@ -622,28 +676,36 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
     if name == "list_reminders":
         with _lock, db() as con:
             rows = con.execute(
-                "SELECT id, due, text FROM reminders WHERE done=0 ORDER BY due"
+                "SELECT r.id, r.due, r.text, p.rule FROM reminders r LEFT JOIN reminder_repeats p "
+                "ON p.id = r.id WHERE r.done=0 ORDER BY r.due"
             ).fetchall()
         return {
             "reminders": [
                 {"id": i, "when": _nice(datetime.fromtimestamp(d)), "text": t}
-                for i, d, t in rows
+                | ({"repeats": life_tools.repeat_label(rule)} if rule else {})
+                for i, d, t, rule in rows
             ]
         }
 
     if name == "cancel_reminder":
-        key = str(args.get("id_or_text", "")).strip()
+        key = str(args.get("id_or_text") or "").strip()
+        if not _asked(said, r"\b(cancel|remove|stop|delete|clear)\b") or not _asked(
+            said, r"\b(reminders?|alarms?|alerts?|timers?)\b"
+        ):
+            return "Only cancel a reminder when the user asks."
+        if not key:
+            return "Which reminder should I cancel? Say its number."
         with _lock, db() as con:
-            if key.isdigit():
-                n = con.execute(
-                    "UPDATE reminders SET done=1 WHERE done=0 AND id=?", (int(key),)
-                ).rowcount
-            else:
-                n = con.execute(
-                    "UPDATE reminders SET done=1 WHERE done=0 AND text LIKE ?",
-                    (f"%{key}%",),
-                ).rowcount
-        return f"Cancelled {n} reminder(s)." if n else "No matching reminder."
+            con.execute("BEGIN IMMEDIATE")
+            matches = life_tools.match_reminders(con, key)
+            if not matches:
+                return "No matching reminder."
+            if len(matches) > 1:
+                return "Several reminders match. Say the reminder number."
+            rid = matches[0][0]
+            con.execute("UPDATE reminders SET done=1 WHERE id=?", (rid,))
+            con.execute("INSERT OR REPLACE INTO reminder_fires VALUES (?,0)", (rid,))
+        return "Cancelled 1 reminder."
 
     if name == "calendar_events":
         return _untrusted(
@@ -690,6 +752,7 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 )
             except Exception as exc:
                 brief[key] = f"unavailable ({exc})"
+        brief["tasks_due"] = life_tools.run("list_tasks", {"when": "today"}, "")
         brief["reminders_today"] = [
             r
             for r in run("list_reminders", {}, "")["reminders"]

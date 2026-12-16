@@ -143,13 +143,14 @@ def score(audio: np.ndarray) -> float | None:
     return float(embed(audio) @ _owner())
 
 
-def is_owner(audio: np.ndarray) -> bool:
+def is_owner(audio: np.ndarray, threshold: float | None = None) -> bool:
     """True unless voice ID is on and this clearly isn't the owner speaking."""
+    threshold = THRESHOLD if threshold is None else threshold
     try:
         s = score(audio)
     except Exception as exc:  # a broken model must never make Friday deaf
         log.warning("Voice ID failed: %s", exc)
         return True
     if s is not None:
-        log.info("Voice ID score %.2f (threshold %.2f)", s, THRESHOLD)
-    return s is None or s >= THRESHOLD
+        log.info("Voice ID score %.2f (threshold %.2f)", s, threshold)
+    return s is None or s >= threshold

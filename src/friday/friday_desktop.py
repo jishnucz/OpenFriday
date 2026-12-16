@@ -32,6 +32,7 @@ import threading
 import time
 import webbrowser
 from pathlib import Path
+from urllib.parse import urlparse
 
 import httpx
 import numpy as np
@@ -73,9 +74,7 @@ _FRIDAY = r"(friday|fri day|fry day|frida)"
 _WAKE_PREFIX = re.compile(r"^\W*(hey|hi|he|okay|ok)?\W*" + _FRIDAY + r"\b\W*", re.I)
 # "Friday" is also a weekday, so it only wakes at the start of the burst or after hey/ok:
 # "Friday, what's the time" or "uh, hey Friday" wake; "see you on Friday" doesn't.
-_WAKE_ANY = re.compile(
-    r"(?:^\W*|\b(?:hey|hi|okay|ok)\W+)" + _FRIDAY + r"\b", re.I
-)
+_WAKE_ANY = re.compile(r"(?:^\W*|\b(?:hey|hi|okay|ok)\W+)" + _FRIDAY + r"\b", re.I)
 _STT_HINTS = "Friday, bug bounty, recon, scope, findings, Telegram, Gmail, calendar, reminder, YouTube, Chrome."
 _VIRTUAL = re.compile(
     r"virtual|oculus|vad|stereo mix|sound mapper|hands-free|cable|voicemeeter", re.I
@@ -169,21 +168,44 @@ def _api_port() -> int:
 
 
 def ensure_services() -> None:
-    """Start OmniRoute and the Friday server (hidden) unless already running."""
+    """Wait for the local API and HUD. Cloud routing is optional."""
+    with open(HOME_DIR / "desktop-services.log", "ab") as out:
+        port = _start_services(out)
+    for _ in range(180):
+        if _port_open(port) and _port_open(HUD_PORT):
+            return
+        time.sleep(1)
+    log.warning("Services did not come up in time")
+
+
+def _uses_local_omniroute() -> bool:
+    """False when OMNIROUTE_URL points somewhere else than the local OmniRoute."""
+    url = urlparse(os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128"))
+    return url.hostname in ("127.0.0.1", "localhost", "::1") and url.port == 20128
+
+
+def _start_services(out) -> int:
     global API, HUD, HUD_PORT
-    out = open(HOME_DIR / "desktop-services.log", "ab")  # noqa: SIM115 -- lives as long as the children
-    if not _port_open(20128):
+    if _uses_local_omniroute() and not _port_open(20128):
         omni = Path(os.environ.get("APPDATA", "")) / "npm" / "omniroute.cmd"
-        log.info("Starting OmniRoute")
-        _CHILDREN.append(
-            subprocess.Popen(
-                [str(omni), "--no-open"],  # nosemgrep
-                cwd=Path.home(),
-                stdout=out,
-                stderr=out,
-                creationflags=NOWIN,
-            )
-        )
+        if omni.is_file():
+            try:
+                log.info("Starting OmniRoute")
+                _CHILDREN.append(
+                    subprocess.Popen(
+                        [str(omni), "--no-open"],  # nosemgrep
+                        cwd=Path.home(),
+                        stdout=out,
+                        stderr=out,
+                        creationflags=NOWIN,
+                    )
+                )
+            except OSError:
+                log.warning(
+                    "Could not start OmniRoute. Continuing locally.", exc_info=True
+                )
+        else:
+            log.info("OmniRoute is optional. Starting with local commands and Ollama.")
     port = _api_port()
     API = f"http://127.0.0.1:{port}"
     HUD_PORT = _pick_port(5173, _is_hud, "FRIDAY_HUD_PORT")
@@ -215,11 +237,7 @@ def ensure_services() -> None:
                 creationflags=NOWIN,
             )
         )
-    for _ in range(180):
-        if _port_open(20128) and _port_open(port):
-            return
-        time.sleep(1)
-    log.warning("Services did not come up in time")
+    return port
 
 
 def stop_services() -> None:
@@ -620,7 +638,12 @@ class Ears:
                 )
                 frames = [*pre, *frames]
                 pre.clear()
-                if self.is_wake(wake, audio) and voice_id.is_owner(audio):
+                # A lone "Friday" is too short to identify a voice well (the owner scored
+                # 0.23 where full sentences score 0.5), so the wake word gets half the bar.
+                # The command itself is checked at the full bar in _hear.
+                if self.is_wake(wake, audio) and voice_id.is_owner(
+                    audio, voice_id.THRESHOLD / 2
+                ):
                     mouth.stop()
                     self.app.set_state("hearing")
                     self._hear(stream, stt, frames, noise, wake_word=True)
