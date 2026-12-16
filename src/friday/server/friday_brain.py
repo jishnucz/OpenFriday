@@ -1449,7 +1449,13 @@ async def friday_voice_check(request: Request, rate: int = 16000) -> dict[str, A
     except Exception:  # a broken model must never make Friday deaf
         logger.warning("Voice check failed", exc_info=True)
         score = None
-    owner = score is None or score >= voice_id.THRESHOLD
+    # The HUD records through the browser's noise suppression and auto-gain, which lower
+    # the owner's score (sentences were rejected); strangers scored under 0.1. Half the bar.
+    owner = score is None or score >= voice_id.THRESHOLD / 2
+    # uvicorn's logger: it is the one that reaches server.log
+    logging.getLogger("uvicorn.error").info(
+        "HUD voice check: score %s, owner %s", score, owner
+    )
     return {"owner": owner, "score": score}
 
 

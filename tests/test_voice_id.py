@@ -88,6 +88,9 @@ def test_voice_check_takes_raw_pcm(tmp_path, monkeypatch):
     monkeypatch.setattr(voice_id, "score", lambda clip: got.append(len(clip)) or 0.1)
     assert c.post(url, content=pcm).json()["owner"] is False
     assert got == [32000]  # resampled to 16 kHz
+    # browser audio scores lower, so the HUD check uses half the bar
+    monkeypatch.setattr(voice_id, "score", lambda clip: voice_id.THRESHOLD * 0.6)
+    assert c.post(url, content=pcm).json()["owner"] is True
     voice_id._owner.cache_clear()
 
 

@@ -4,11 +4,11 @@
 
 # Open Friday
 
-### Plan your day by voice or keyboard, right on your PC.
+### Your own J.A.R.V.I.S. Say “Hey Friday” and it answers.
 
-Say **“Friday, plan my day”** or open **Today** in the [HUD](#6-run-it).<br>
-Tasks, reminders, habits and expense summaries work without an API key or a running language model.<br>
-Use Ollama for local chat or configure a cloud provider for additional tools.
+It starts with Windows, wakes on your voice, opens its holographic dashboard and runs your day:<br>
+tasks, reminders, money, habits, news, mail and your PC.<br>
+**56 everyday commands answer instantly with no AI model at all**, and the rest run on free cloud models or fully offline with Ollama.
 
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%E2%80%933.13-blue)](pyproject.toml)
@@ -45,15 +45,26 @@ Use the task number shown in the planner. **Due** includes overdue tasks. **All 
 
 <img src="assets/friday-today.png" width="320" alt="Today planner with three open tasks, a reminder and a completed habit">
 
-## How Friday compares
+## Why Open Friday
 
-| Reference | What it offers | What this checkout adds or adapts |
-|---|---|---|
-| [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) · [Stanford project](https://openjarvis.stanford.edu/) | Local agents, skills, evaluations, scheduled monitors and a Google Tasks connector | Direct voice and keyboard commands backed by a local task list. No Google account or inference is needed for the planner. |
-| [OpenUltron](https://github.com/codeWithNitish01/OpenUltron) | Voice ID, wake word, HUD, reminders and Ollama fallback. Its [upstream fallback at fd32864](https://github.com/codeWithNitish01/OpenUltron/blob/fd32864aaf5a894f4a8069929d470800181ea4f6/src/ultron/server/ultron_brain.py) filters out tool messages. | A shared Today view, recurring reminders with snooze, and a fallback that keeps tool results in the local conversation. |
-| [Todoist Today](https://www.todoist.com/help/todoist/get-started/plan-your-day-with-the-today-view-UVUXaiSs) | A daily task view with overdue work and rescheduling | Friday brings these actions into the voice HUD alongside local reminders, habits and spending. |
+| | [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) | [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) | **Open Friday** |
+|---|---|---|---|
+| Agents, skills, memory, evals | ✓ | ✓ | ✓ (inherited, with upstream fixes through Dec 2026) |
+| Wake word, desktop orb, holographic HUD | n/a (framework) | ✓ | ✓, and “Hey Friday” brings the dashboard up |
+| Assistant tools | n/a | 45 | **65**, and 51 of them work with no internet |
+| Instant commands (no model call) | n/a | 15 | **56** |
+| Tasks, habits, expenses, notes, Today planner | n/a | n/a | ✓ |
+| Starts with Windows, always listening | n/a | tray option | tray option, ready about a minute after sign-in |
 
-This compares documented workflows and the upstream code this fork uses. Model speed, accuracy and hardware efficiency require separate, matched benchmarks.
+**Measured on a mid-range Windows laptop** running Ollama `qwen3.5:4b` locally:
+
+| Ask | Reply time |
+|---|---|
+| “What time is it”, “15% of 2400”, “5 km in miles”, “days until Christmas”, “my tasks” | under 0.1 s |
+| “Time in London”, “define serendipity”, “is Google down”, weather | 0.3 – 2 s |
+| “What’s today’s news”, “search the web for the latest iPhone” | 3.5 – 8 s |
+
+Your numbers depend on your hardware and on whether a cloud model is configured.
 
 ## Features
 

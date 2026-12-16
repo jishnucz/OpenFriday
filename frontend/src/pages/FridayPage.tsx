@@ -492,7 +492,7 @@ export function FridayPage() {
       // Only the owner's voice gets answered (a no-op until a voice is learned).
       const to = ring.pos - ring.rate * (settingsRef.current.pauseMs / 1000 - 0.3);
       void isOwnerVoice(ring, from, to).then((ok) =>
-        ok ? heardRef.current(said) : setLog((l) => [...l, { role: 'system', text: `Ignored “${said}” (not your voice).` }]),
+        ok ? heardRef.current(said) : setLog((l) => [...l, { role: 'system', text: `Ignored “${said}” (not your voice). If that was you, say “learn my voice” to set it up again.` }]),
       );
     };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
