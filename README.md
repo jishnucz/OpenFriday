@@ -1,131 +1,138 @@
 <div align="center">
 
-<img src="assets/friday-orb.webp" alt="Friday's gold neural orb moving through its states: standby, listening, thinking, using a tool and speaking" width="300">
+<img src="assets/friday-orb.webp" alt="The Friday orb moving through its states: standby, listening, thinking, using a tool and speaking" width="260">
 
 # Open Friday
 
-### Your own J.A.R.V.I.S. Say “Hey Friday” and it answers.
+**A local-first voice assistant for Windows, built on the OpenJarvis framework.**
 
-It starts with Windows, wakes on your voice, opens its holographic dashboard and runs your day:<br>
-tasks, reminders, money, habits, news, mail and your PC.<br>
-**56 everyday commands answer instantly with no AI model at all**, and the rest run on free cloud models or fully offline with Ollama.
-
+[![CI](https://github.com/jishnucz/OpenFriday/actions/workflows/ci.yml/badge.svg)](https://github.com/jishnucz/OpenFriday/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11%E2%80%933.13-blue)](pyproject.toml)
-[![Local-first](https://img.shields.io/badge/local--first-127.0.0.1%20only-red)](#privacy-and-security)
-[![Based on Open Ultron](https://img.shields.io/badge/based%20on-Open%20Ultron-b00000)](https://github.com/codeWithNitish01/OpenUltron)
-[![Built on OpenJarvis](https://img.shields.io/badge/built%20on-OpenJarvis%20(Stanford)-8c1515)](https://github.com/open-jarvis/OpenJarvis)
 
-[Quick start](#1-install) · [Free API keys](#3-free-nvidia-nemotron-api-key) · [Local LLM](#2-local-llm-ollama) · [Privacy](#privacy-and-security) · [Credits](#credits-openjarvis)
+[Features](#features) · [Installation](#installation) · [Configuration](#configuration) · [Usage](#usage) · [Development](#development) · [Security](#privacy-and-security)
 
-<img src="assets/friday-dashboard.png" alt="The Friday dashboard in the gold theme: the glowing neural orb in the centre, a transcript where Friday plans the day, works out 15% of 2400 and gives the time in London, and a system panel" width="900">
-
-<sub>The holographic dashboard in the Gold theme. Pick from seven colours in Settings → Theme. Every answer shown is real, from a fresh install with demo data.</sub>
+<img src="assets/friday-dashboard.png" alt="The Friday dashboard in the Gold theme: the orb in the centre, a conversation transcript and a system panel" width="900">
 
 </div>
 
-> **Standing on the shoulders of giants.** Open Friday is built on **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)**, the local-first personal AI framework by **Jon Saad-Falcon, Avanika Narayan and the team at Stanford's [Hazy Research](https://hazyresearch.stanford.edu/) and [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/)** ([paper](https://arxiv.org/abs/2605.17172) · [project site](https://openjarvis.stanford.edu/)). All of the agent, memory, skills and eval machinery is theirs. The voice assistant on top comes from **[Open Ultron](https://github.com/codeWithNitish01/OpenUltron)** by Nitish; Open Friday adds its own voice, offline commands and daily planner. Please go star **[their repo](https://github.com/open-jarvis/OpenJarvis)** too. Full credits [below](#credits-openjarvis).
+## Overview
 
----
+Open Friday is a personal assistant that you talk to. It starts with Windows, listens for the wake word “Friday”, and answers by voice and in a browser dashboard. It manages tasks, reminders, expenses, habits and notes, reads the news and the weather, and can control the PC.
 
-## Try the Today planner
+Common requests, such as the time, timers, arithmetic, unit conversion and planner commands, are handled directly without a language model. Everything else goes to a local model through [Ollama](https://ollama.com), or to an optional cloud model.
 
-Start Friday and open **Today** beside the clock at `/friday`. The planner reads Friday’s local SQLite database. You can type commands with the microphone off. The date and reminder times use the PC’s local time.
+All services listen on `127.0.0.1` only. Your planner data is stored in a local SQLite database.
 
-| What you want | Say or type |
-|---|---|
-| Capture work | “Add task submit report due Friday” |
-| Hear what needs attention | “Plan my day” |
-| Make room in the schedule | “Move task 1 to tomorrow” |
-| Finish a task or undo completion | “Complete task 1” or “Reopen task 1” |
-| Set an alert | “Remind me to stretch in 20 minutes” or “Remind me to call home tomorrow at 8 am” |
-| Set a recurring alert | “Remind me to pay rent every month on the 1st at 10 am” |
-| Delay the latest alert | “Snooze for 10 minutes” |
-| Review your week | “How was my week?” |
+## Contents
 
-Use the task number shown in the planner. **Due** includes overdue tasks. **All open** includes future and undated work. **Done today** lets you reopen a completed task. The planner also shows pending reminders, today’s spending and habits you can check off. A task due date is separate from a timed reminder. The spoken plan covers local records. Ask about your calendar separately.
-
-<img src="assets/friday-today.png" width="360" alt="Today planner in the gold theme: one task due today, one completed, ₹570 spent today, a stretch reminder at 22:12 and reading and workout habits checked off">
-
-## Why Open Friday
-
-| | [OpenJarvis](https://github.com/open-jarvis/OpenJarvis) | [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) | **Open Friday** |
-|---|---|---|---|
-| Agents, skills, memory, evals | ✓ | ✓ | ✓ (inherited, with upstream fixes through Dec 2026) |
-| Wake word, desktop orb, holographic HUD | n/a (framework) | ✓ | ✓, and “Hey Friday” brings the dashboard up |
-| Assistant tools | n/a | 45 | **65**, and 51 of them work with no internet |
-| Instant commands (no model call) | n/a | 15 | **56** |
-| Tasks, habits, expenses, notes, Today planner | n/a | n/a | ✓ |
-| Starts with Windows, always listening | n/a | tray option | tray option, ready about a minute after sign-in |
-
-**Measured on a mid-range Windows laptop** running Ollama `qwen3.5:4b` locally:
-
-| Ask | Reply time |
-|---|---|
-| “What time is it”, “15% of 2400”, “5 km in miles”, “days until Christmas”, “my tasks” | under 0.1 s |
-| “Time in London”, “define serendipity”, “is Google down”, weather | 0.3 – 2 s |
-| “What’s today’s news”, “search the web for the latest iPhone” | 3.5 – 8 s |
-
-Your numbers depend on your hardware and on whether a cloud model is configured.
+- [Features](#features)
+- [Architecture](#architecture)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Configuration](#configuration)
+- [Usage](#usage)
+- [Troubleshooting](#troubleshooting)
+- [Privacy and security](#privacy-and-security)
+- [Development](#development)
+- [Roadmap](#roadmap)
+- [Acknowledgements](#acknowledgements)
+- [License](#license)
 
 ## Features
 
-- 🔐 **Voice ID.** Enroll in Settings → Your voice to help filter background voices. The voiceprint is stored locally. Recognition can make mistakes, so protect access to the PC and review sensitive actions.
-- 🎙️ **Hands-free voice.** Offline "Friday" wake word + faster-whisper speech-to-text, a natural female voice (Edge neural TTS, or fully offline SAPI).
-- 🔴 **Floating orb + holographic HUD.** An always-on-top neural orb on your desktop, and a full-screen sci-fi HUD with live transcript at `/friday`.
-- 🧠 **A neural orb that shows its work.** The HUD's core is a live WebGL2 dust cloud: it ripples as you talk, folds tighter the harder Friday thinks, spins two rings while a tool runs and pulses as it speaks. Open `/friday?orbdemo` to tour every state; Settings → Core switches back to the classic sphere.
-- ⚡ **Direct commands.** Time, weather, media, brightness, tasks, expenses, habits, timers, maths, unit conversion and common reminders can skip the language model. Response times depend on hardware and speech settings.
-- 🆓 **Free cloud brain.** NVIDIA Nemotron + OpenRouter `:free` models through [OmniRoute](https://github.com/cheaper-inference/OmniRoute), with automatic fallback between them.
-- 🏠 **Local chat.** Choose Local only in the HUD for direct commands and Ollama chat. In cloud-first mode, if the gateway fails before answering, Friday can continue the turn with Ollama and compatible tools. Mail, online calendars, web search and other network integrations still require connectivity.
-- 🧰 **Real tools.** Weather, web search, reminders + morning brief, Google Calendar, Gmail (read + draft), memory, files, clipboard, media keys, open/close apps, browser automation, "what's on my screen".
-- ✅ **Tasks, repeating reminders and snooze.** "Add task pay rent due tomorrow", "show my tasks today", "complete task 2", "remind me to stretch every weekday at 9 am", "snooze for 10 minutes". These work offline with no model call (from YURI).
-- 📅 **Meeting alerts + join.** Friday speaks up 5 minutes before each calendar meeting and opens its Meet/Zoom/Teams link when you say "join the meeting".
-- 💸 **Voice expense tracker.** "I spent 120 rupees on coffee" is saved on your PC with a category; "how much did I spend this week?" gives totals by category; "delete the last expense" fixes mistakes.
-- 🗓️ **Monthly bills and rent.** "Remind me to pay rent every month on the 1st at 10 am" (the 31st becomes the last day in short months).
-- 📝 **Quick notes and a weekly review.** "Take a note that the lab moved to room 204", "search my notes for lab", "how was my week?" (tasks finished, spending, streaks, reminders ahead). "Export my expenses to Excel" saves a CSV in Documents\Friday.
-- ⏱️ **Timers, quick maths and unit conversion.** "Set a timer for 10 minutes", "what's 15% of 2,000?", "convert 5 km to miles", "100 fahrenheit in celsius". Not sure what to say? Ask "what can you do?" Answered instantly with no model call; a timer rings and speaks like a reminder.
-- 🌍 **Handy everyday answers.** "What time is it in London?", "how many days until Christmas?", "flip a coin", "roll two dice", "how do you spell necessary", "what does ephemeral mean", "is YouTube down?", "run a speed test", "what's my IP", "how long is left on my timer", "cancel the timer", "on this day in history". All instant, no model call. These are the everyday skills of OpenVoiceOS and Leon, built in.
-- 🔥 **Habit streaks.** "Log my workout", "I did my reading today", "how are my streaks?" Current and best streak for each habit.
-- 📦 **Package tracking and GitHub.** "Where are my packages?" reads recent shipping emails (read-only); "any GitHub notifications?" (from YURI).
-- 📱 **Telegram bot.** Text or voice notes in, voice replies out, locked to your own chat.
-- 🛡️ **Safety built in.** Secret/OTP/card redaction before anything reaches a model, approval gates on side effects, an action log, CSRF + DNS-rebinding protection.
-- 🧪 **The whole OpenJarvis framework.** Agents, skills, presets, memory backends, evals and the learning loop are all still here via the `friday` CLI.
+### Voice and interface
 
----
+- **Wake word.** An offline “Friday” wake word. It responds to “Friday, …” or “Hey Friday”, but not to the word in ordinary speech such as “see you on Friday”.
+- **Speech.**
+  - Speech-to-text runs locally with faster-whisper.
+  - Text-to-speech uses an Edge neural voice, or Windows SAPI when you are offline.
+- **Voice ID (optional).** Enrol your voice in Settings → Your voice so that Friday ignores other speakers. The voiceprint stays on the PC.
+- **Dashboard.** A full-screen dashboard at `/friday`. It shows a live transcript, a system panel, an animated WebGL orb that reflects the assistant's state, and seven colour themes.
+- **Desktop app.** A tray icon and a floating orb. Saying “Hey Friday” brings the dashboard to the front.
 
-## How it fits together
+### Productivity
+
+- **Tasks.** Add, complete, reopen and reschedule tasks, with due dates.
+- **Reminders.**
+  - One-off and repeating reminders, for example “every weekday at 9 am” or “every month on the 1st”.
+  - Snooze and timers.
+- **Today planner.** A daily view of tasks, reminders, spending and habits.
+- **Expenses.** Log an expense by voice, see totals by category, and export to CSV.
+- **Habits and notes.** Habit streaks, quick notes with search, and a weekly review.
+- **Meetings.** An alert before each calendar meeting. Friday opens the meeting link when you say “join the meeting”.
+
+### Information
+
+- Weather, news and web search.
+- The time in another city, days until a date, definitions and spelling.
+- Calculations and unit conversion.
+- Whether a site is down, a speed test, and your public IP.
+- On this day in history.
+
+### PC and integrations
+
+- **PC control.** Media keys, volume, brightness, open and close apps, clipboard and files. It can also describe what is on the screen.
+- **Browser automation.**
+- **Gmail.** Read mail and create drafts. Friday never sends mail without an explicit request.
+- **Calendar.** Google Calendar through an iCal link.
+- **Telegram bot.** Accepts text and voice notes and replies by voice. It is restricted to your own chat.
+- **GitHub and parcels.** Reads your GitHub notifications and finds tracking numbers in your shipping emails.
+
+### Safety
+
+- **Redaction.** Secrets, one-time codes and card numbers are removed before text reaches a model.
+- **Approval.** Actions with side effects need approval.
+- **Action log.** Every action is recorded.
+- **Request checks.** Requests are checked for Host and Origin, which blocks cross-site (CSRF) and DNS-rebinding attacks.
+
+## Architecture
 
 ```
- you ──voice──▶ orb / HUD ──▶ Friday server (127.0.0.1:8000)
-                                   │
-                                   ├──▶ OmniRoute (127.0.0.1:20128) ──▶ NVIDIA Nemotron (free)
-                                   │                                 └─▶ OpenRouter :free models
-                                   └──▶ Ollama (127.0.0.1:11434) ── local fallback + vision
+ voice / text ──> desktop app or dashboard ──> Friday server (127.0.0.1:8000)
+                                                  │
+                                                  ├── instant commands (no model)
+                                                  ├──> OmniRoute (127.0.0.1:20128) ──> cloud models   [optional]
+                                                  └──> Ollama   (127.0.0.1:11434) ──> local model and vision
 ```
 
-Everything listens on `127.0.0.1` only. Nothing is reachable from your network.
+The server tries instant commands first. Anything else goes to the cloud model when one is configured, and to the local model otherwise. If the cloud is unreachable, the local model takes over.
 
----
+### Project layout
+
+| Path | Responsibility |
+|---|---|
+| `src/friday/server/friday_brain.py` | Chat loop, model routing, tool registry and HTTP routes |
+| `src/friday/server/friday_instant.py` | Commands answered without a model |
+| `src/friday/server/assistant_tools.py` | Reminders, morning brief and the scheduler |
+| `src/friday/server/life_tools.py` | Tasks, expenses, habits, notes, meetings, parcels and GitHub |
+| `src/friday/server/friday_safety.py` | SQLite storage, action log and redaction |
+| `src/friday/friday_desktop.py` | Desktop app: tray, orb and wake-word listener |
+| `src/friday/friday_voice.py`, `voice_id.py` | Text-to-speech and speaker verification |
+| `frontend/src/pages/FridayPage.tsx` | Dashboard (React and TypeScript) |
+| `src/friday/` (other packages) | The OpenJarvis framework: agents, engines, memory, skills and evals |
 
 ## Requirements
 
-| | |
-|---|---|
-| OS | Windows 10/11 for the desktop orb and PC control. The server, CLI and HUD also run on macOS/Linux. |
-| Python | 3.11 – 3.13 |
-| [uv](https://docs.astral.sh/uv/getting-started/installation/) | Python package manager |
-| [Node.js](https://nodejs.org) 22+ | HUD frontend + OmniRoute |
-| [Ollama](https://ollama.com/download) | Local models (optional but recommended) |
-| [Rust](https://rustup.rs) | Only for the native extension (`--group desktop-native`) |
-| A microphone | For voice |
+| Component | Version | Notes |
+|---|---|---|
+| Operating system | Windows 10 or 11 | The server, CLI and dashboard also run on macOS and Linux. The desktop app and PC control need Windows. |
+| Python | 3.11 – 3.13 | |
+| [uv](https://docs.astral.sh/uv/getting-started/installation/) | latest | Python package manager |
+| [Node.js](https://nodejs.org) | 22.22 or newer, with npm 10.9 or newer | Dashboard and OmniRoute. The current Node.js 22 LTS meets both. |
+| [Ollama](https://ollama.com/download) | latest | Local model. Recommended. |
+| [Rust](https://rustup.rs) | stable | Optional. Only needed for the native extension. |
+| Microphone | | Required for voice |
 
----
+## Installation
 
-## 1. Install
+### Windows (recommended)
 
-**Windows setup** — Install Node.js and, for local chat, Ollama. Double-click **`Setup Friday.cmd`** to install dependencies. Setup reuses a compatible installed Ollama model and downloads the default if needed. Then double-click **`Start Friday.cmd`**. For a manual install, follow the steps below.
+1. Install the current Node.js 22 LTS and Ollama.
+2. Double-click **`Setup Friday.cmd`**. It installs the Python and Node dependencies. If Ollama has no compatible model, it also downloads the default model. If the installed Node.js is older than 22.22, setup stops before installing the dashboard and says which version to install.
+3. Double-click **`Start Friday.cmd`**.
 
-> For a non-interactive / agent-driven PC voice-assistant setup checklist, see [`docs/getting-started/voice-assistant.md`](docs/getting-started/voice-assistant.md).
+### Manual installation
 
 ```bash
 git clone https://github.com/jishnucz/OpenFriday.git
@@ -134,224 +141,248 @@ uv sync --extra desktop --extra voice --extra friday-desktop --extra browser --g
 cd frontend && npm install && cd ..
 ```
 
-Drop `--group desktop-native` if you do not have Rust installed; everything still works, a little slower.
+If Rust is not installed, leave out `--group desktop-native`. Everything still works, slightly more slowly.
 
----
+For an unattended setup checklist, see [docs/getting-started/voice-assistant.md](docs/getting-started/voice-assistant.md).
 
-## 2. Local LLM (Ollama)
+## Configuration
 
-1. Install Ollama from [ollama.com/download](https://ollama.com/download) and start it.
-2. If you don’t have a compatible local model, pull the default with
+### Local model (Ollama)
 
-   ```bash
-   ollama pull qwen3.5:2b
-   ```
+```bash
+ollama pull qwen3.5:2b
+ollama run qwen3.5:2b "Say hi in five words"
+```
 
-3. Check the model you installed. For the default, run
+Friday looks for these models in order and uses the first one installed:
 
-   ```bash
-   ollama run qwen3.5:2b "Say hi in five words"
-   ```
+1. `qwen3.5:2b`
+2. `qwen3.5:4b`
+3. `qwen3:4b`
+4. `qwen3:1.7b`
 
-Already have a model? Friday checks the local Ollama catalog for `qwen3.5:2b`, `qwen3.5:4b`, `qwen3:4b` and `qwen3:1.7b`, in that order. Screen reading checks the two Qwen 3.5 variants. Set `OMNIROUTE_LOCAL_FALLBACK` or `FRIDAY_VISION_MODEL` in step 5 to pin a specific model.
+To use a specific model, set `OMNIROUTE_LOCAL_FALLBACK`, and `FRIDAY_VISION_MODEL` for screen reading.
 
-**Local chat** — You can skip steps 3 and 4. Select **Settings → Local only** in the HUD. The first reply can take longer while Ollama loads the model. Speech recognition, text-to-speech and connected services have separate settings.
+To use only the local model, select **Settings → Local only** in the dashboard and skip the cloud steps below.
 
----
+### Cloud models (optional)
 
-## 3. Free NVIDIA Nemotron API key
+Cloud models go through [OmniRoute](https://github.com/cheaper-inference/OmniRoute), a local OpenAI-compatible gateway that falls back between providers.
 
-NVIDIA hosts Nemotron models for free (rate-limited) on its developer API.
-
-1. Go to **[build.nvidia.com](https://build.nvidia.com)** and sign in or create a free NVIDIA Developer account.
-2. Search for **Nemotron** and open a model page.
-3. Click **Get API Key** (sometimes shown as *Generate API Key*) and copy the key. It starts with `nvapi-`.
-4. Keep it somewhere safe. You will paste it into OmniRoute in the next step, and optionally into `cloud-keys.env`.
-
-**Optional second provider: OpenRouter.** Sign in at [openrouter.ai](https://openrouter.ai), open **Keys** → **Create Key** (starts with `sk-or-`). Models whose name ends in `:free` cost nothing. Having two providers means one being rate-limited does not stop Friday.
-
-> Free tiers change. If a model disappears, pick another free one in OmniRoute; no code changes needed.
-
----
-
-## 4. OmniRoute (free model router)
-
-OmniRoute is an optional local OpenAI-compatible gateway. In cloud-first mode Friday sends general chat to this gateway, which tries your configured providers in order.
-
-1. Install and start it:
+1. **Get one or both API keys.** Both providers offer free, rate-limited tiers.
+   - NVIDIA: at [build.nvidia.com](https://build.nvidia.com), open a Nemotron model and choose **Get API Key**. The key starts with `nvapi-`.
+   - OpenRouter: at [openrouter.ai](https://openrouter.ai), go to **Keys → Create Key**. The key starts with `sk-or-`. Models ending in `:free` are free.
+2. **Install and start OmniRoute.**
 
    ```bash
    npm install -g omniroute
    omniroute --no-open
    ```
 
-   On Windows, set `OMNIROUTE_SERVER_HOST=127.0.0.1` first so it only listens locally (the desktop app does this for you).
+   On Windows, set `OMNIROUTE_SERVER_HOST=127.0.0.1` so that it listens locally only. The desktop app sets this for you.
+3. **Add your keys.** Open http://127.0.0.1:20128 and add your providers and keys.
+4. **Create the model group.** Create a combo named **`friday-free`** containing the models in order of preference. To use a different name, set `OMNIROUTE_MODELS`.
+5. **Fix the storage key.** Set a fixed `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env`. Without it, the saved provider keys cannot be read after a restart.
 
-2. Open the dashboard at **http://127.0.0.1:20128**.
-3. Under providers, add **NVIDIA** with your `nvapi-…` key, and **OpenRouter** with your `sk-or-…` key if you have one.
-4. Create a **combo** named exactly **`friday-free`** and add models in this order:
-   1. an NVIDIA Nemotron model (fast "lightning"/"nano" variants first, bigger ones second)
-   2. one or two OpenRouter `:free` models
-5. Keep client API-key auth **off** for local use. Friday calls OmniRoute from the same machine without a key.
+### Settings file
 
-> **Keep OmniRoute's storage key stable.** OmniRoute encrypts saved provider keys. Put a fixed `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env` (any long random string, e.g. `openssl rand -hex 32`). Without it, your saved keys become unreadable after a restart.
-
-Using a different combo name? Set `OMNIROUTE_MODELS=<name>`.
-
----
-
-## 5. Your keys file
-
-Create `~/.openjarvis/cloud-keys.env` (on Windows: `C:\Users\<you>\.openjarvis\cloud-keys.env`). The desktop app loads it at start and never logs the values. It lives outside the repo, so it can never be committed.
+Friday reads `~/.openjarvis/cloud-keys.env` (on Windows, `C:\Users\<you>\.openjarvis\cloud-keys.env`) at start-up. The file is outside the repository and its values are never logged.
 
 ```ini
-# Required for the cloud brain (also stored in OmniRoute)
-NVIDIA_API_KEY=nvapi-xxxxxxxx
-OPENROUTER_API_KEY=sk-or-xxxxxxxx
+# Cloud models (optional)
+NVIDIA_API_KEY=
+OPENROUTER_API_KEY=
 
-# Optional: your name. Swapped in on THIS PC only, never sent to a cloud model.
-FRIDAY_CREATOR=YourName
-
-# Optional: Telegram bot (get a token from @BotFather)
-TELEGRAM_BOT_TOKEN=
-
-# Optional: Gmail read + draft (use a Google "App password", not your real password)
-GMAIL_ADDRESS=
-GMAIL_APP_PASSWORD=
-
-# Optional: Google Calendar secret iCal URL (Calendar settings → "Secret address in iCal format")
-GOOGLE_CALENDAR_ICS=
-
-# Optional: GitHub notifications (a token with the "notifications" scope)
-FRIDAY_GITHUB_TOKEN=
-
-# Optional tuning
+# Personalisation
+FRIDAY_CREATOR=YourName          # used on this PC only, never sent to a cloud model
 FRIDAY_HOME_CITY=
 FRIDAY_CURRENCY=₹
+
+# Integrations (all optional)
+TELEGRAM_BOT_TOKEN=
+GMAIL_ADDRESS=
+GMAIL_APP_PASSWORD=              # a Google app password, not your account password
+GOOGLE_CALENDAR_ICS=             # Calendar settings → "Secret address in iCal format"
+FRIDAY_GITHUB_TOKEN=             # needs the "notifications" scope
+
+# Tuning
 FRIDAY_MEETING_ALERT_MIN=5
-# Leave unset to detect installed models
 # OMNIROUTE_LOCAL_FALLBACK=qwen3.5:2b
 ```
 
-Then set the model in `~/.openjarvis/config.toml`:
+When you use cloud models, set the default model in `~/.openjarvis/config.toml`:
 
 ```toml
 [intelligence]
 default_model = "friday-free"
 ```
 
----
+## Usage
 
-## 6. Run it
-
-**Windows (desktop app with the orb):**
+### Desktop app (Windows)
 
 ```powershell
 .venv\Scripts\pythonw.exe -m friday.friday_desktop --open
 ```
 
-or double-click **`Start Friday.cmd`**. This starts the Friday server and, if installed, OmniRoute in the background, shows the tray icon and floating orb, and opens the HUD. Right-click the orb or tray icon for options (mute mic, private offline voice, quit).
+Or double-click **`Start Friday.cmd`**. This does the following:
 
-**Always on, like J.A.R.V.I.S.:** right-click the tray icon and tick **Start with Windows**. After you sign in, Friday starts quietly in the tray. It listens after about a minute, while the speech models load. Then say "Hi Friday" and it answers "Yes, sir?", or say "Hi Friday, what time is it?" in one go. Ollama's installer already starts Ollama with Windows.
+- starts the server, and OmniRoute if it is installed;
+- shows the tray icon and the orb;
+- opens the dashboard.
 
-**Any OS (server + HUD in the browser):**
+Right-click the tray icon or the orb for options, such as muting the microphone or quitting.
+
+**Start with Windows.** Right-click the tray icon and select **Start with Windows**. Friday starts in the tray at sign-in and begins listening once the speech models have loaded, which takes about a minute.
+
+### Browser only (any OS)
 
 ```bash
 uv run friday gui
 ```
 
-Then open **http://localhost:5173/friday**.
+Then open http://localhost:5173/friday.
 
-**Talk to it:** say **"Friday"**, then your question. Or click the core in the HUD.
+### Talking to Friday
 
-> Only one listener runs at a time. While the HUD's mic is on, the floating orb pauses itself so you are not answered twice. Turn the HUD mic off (or close it) and the orb resumes within ~8 seconds.
+- Say “Friday” or “Hey Friday”, followed by your request, for example “Hey Friday, what time is it?”.
+- A bare “Hey Friday” brings the dashboard to the front and waits for your request.
+- In the dashboard, click the orb or press Space to speak. You can also type.
 
----
+Only one listener runs at a time. While the dashboard microphone is on, the desktop orb pauses.
 
-## Troubleshooting
+### Today planner
 
-| Symptom | Fix |
+Open **Today** next to the clock in the dashboard.
+
+<img src="assets/friday-today.png" width="360" alt="Today planner showing a task due today, a completed task, today's spending, a reminder and two habits">
+
+| Goal | Example |
 |---|---|
-| Orb doesn't react to "Friday" | A HUD tab is listening (see the note above), or the wrong mic is picked. Check `~/.openjarvis/desktop.log` for `Listening on …` and `Wake check:` lines. |
-| "Network error" opening the HUD | Use the port printed by `friday gui`. Try `http://127.0.0.1:5173/friday` if localhost fails. |
-| Empty replies from Nemotron | Leave `OMNIROUTE_REASONING` unset (default `none`). Reasoning mode spends the whole reply on hidden thinking. |
-| Provider keys "expired" after restart | Set a fixed `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env` and re-enter the keys once. |
-| Slow first local reply | Normal: the model loads into memory once (10–20 s), then stays warm. |
-| `friday gui` won't start after an update | Close any open `friday chat` window (it locks `friday.exe`) and run `uv sync` again. |
+| Add a task | “Add task submit report due Friday” |
+| Plan the day | “Plan my day” |
+| Reschedule | “Move task 1 to tomorrow” |
+| Complete or reopen | “Complete task 1”, “Reopen task 1” |
+| Set a reminder | “Remind me to call home tomorrow at 8 am” |
+| Set a repeating reminder | “Remind me to pay rent every month on the 1st at 10 am” |
+| Snooze | “Snooze for 10 minutes” |
+| Weekly review | “How was my week?” |
 
-Logs: `~/.openjarvis/desktop.log` (orb) and `~/.openjarvis/server.log` (server).
+A due date can be “today”, “tomorrow”, a weekday, a calendar date such as “5 March” or “the 5th of March”, or an ISO date such as “2027-03-05”. A date without a year means its next occurrence. Friday refuses dates that do not exist, such as 31 February or 29 February 2027, and leaves the task unchanged. A date in the past is accepted only when you say it explicitly, such as “yesterday” or a date with its year, so a task is never backdated by accident.
 
----
+Ask “What can you do?” for the full list of commands.
 
-## Privacy and security
+### Framework CLI
 
-- **Planner storage** lives in `~/.openjarvis/friday.db` by default. Local edits are logged in the activity log. The planner does not send its snapshot to a language model.
-- **Cloud-first chat** can share messages, conversation history and tool results with the configured provider. Secret filtering is best effort. Avoid dictating credentials.
-- **Local only** sends general HUD chat to Ollama on this PC. Switching chat modes starts a new model history. Browser speech recognition, Edge voices, Telegram, linked services and network tools can still use external services.
-- **Approvals** apply to actions such as sending email or shutting down. Direct planner edits take effect immediately.
-- **Friday routes** check Host and Origin headers. Keep the server bound to loopback on a trusted PC.
-
-Full write-up: [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). Found a vulnerability? Please open a private security advisory on GitHub instead of a public issue.
-
----
-
-## The framework underneath
-
-Everything from OpenJarvis is still available through the `friday` CLI:
+The OpenJarvis framework is available through the `friday` command:
 
 ```bash
 uv run friday                     # chat in the terminal
-uv run friday init --preset deep-research --force
 uv run friday ask "Summarize this repo"
-uv run friday doctor              # check your setup
+uv run friday doctor              # check the installation
 ```
 
-Presets (`morning-digest-*`, `deep-research`, `code-assistant`, `scheduled-monitor`, `chat-simple`), skills, memory, agents and evals are documented in [`docs/`](docs/).
+`friday doctor` reports an inference engine as reachable only when a model server answers at the address set in `~/.openjarvis/config.toml`. Friday's own server is never mistaken for one.
 
-## Contributing
+The [docs/](docs/) folder covers presets, skills, memory, agents and evals.
+
+## Troubleshooting
+
+| Symptom | Resolution |
+|---|---|
+| Friday does not react to the wake word | Check whether the dashboard microphone is on, since it pauses the orb. Then check that the right microphone is selected. `~/.openjarvis/desktop.log` should show `Listening on …`. |
+| “Network error” in the dashboard | Use the port printed by `friday gui`, or try `http://127.0.0.1:5173/friday`. |
+| Empty replies from a cloud model | Leave `OMNIROUTE_REASONING` unset. |
+| Provider keys lost after a restart | Set `STORAGE_ENCRYPTION_KEY` in `~/.omniroute/.env` and enter the keys again. |
+| The first local reply is slow | The model is loading into memory. Later replies are faster. |
+| `friday gui` fails after an update | Close any `friday chat` window, then run `uv sync`. |
+| Setup stops with “the HUD needs Node.js 22.22 or newer” | Install the current Node.js 22 LTS from [nodejs.org](https://nodejs.org), then run `Setup Friday.cmd` again. |
+| `friday doctor` shows “Rust extension: not installed” | This is expected. The extension is optional; see [Manual installation](#manual-installation). |
+| “I can't reach Ollama on this PC” in Local-only mode | Start Ollama. Friday answers again as soon as Ollama is reachable; no restart is needed. |
+
+Logs are in `~/.openjarvis/desktop.log` (desktop app) and `~/.openjarvis/server.log` (server).
+
+## Privacy and security
+
+- **Local storage.** Planner data is stored in `~/.openjarvis/friday.db`. It is never sent to a language model as a whole.
+- **Cloud mode.** When a cloud model is configured, it can see your messages, the conversation history and tool results. Redaction is best effort, so do not dictate credentials.
+- **Local-only mode.** General chat stays on the PC. Browser speech recognition, Edge voices and connected services may still use the network.
+- **Approvals.** Actions such as sending email or shutting down need confirmation. A write tool runs only when you asked for it in your own words, so text inside an email or a web page cannot trigger it.
+- **Network exposure.** The server checks Host and Origin headers and binds to loopback. Run it on a trusted PC.
+
+The full assessment is in [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). To report a vulnerability, open a private security advisory on GitHub rather than a public issue.
+
+## Development
+
+### Setup and tests
 
 ```bash
 uv sync --extra dev
-uv run pytest tests/ -q
+
+# Friday tests
+uv run pytest tests/server tests/test_friday_echo.py tests/test_voice_id.py -q
+
+# Lint and format (the same checks as CI)
+uv run ruff check src/ tests/
+uv run ruff format --check src/ tests/
+
+# Dashboard
+cd frontend
+npm test
+npx tsc -b
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Good first contributions: new wake-word variants, more instant commands, macOS/Linux support for the desktop orb, translations, new voices.
+Self-checks:
+
+```bash
+uv run python -m friday.server.assistant_tools
+uv run python -m friday.friday_desktop --check
+```
+
+Continuous integration runs on Ubuntu and Windows (Python 3.11 – 3.13). It runs:
+
+- the Python tests (minimum coverage 60%);
+- linting;
+- a dependency advisory audit;
+- the frontend build and tests;
+- the shell installer tests.
+
+### Code standards
+
+- **Formatting.** Code is formatted and linted with [Ruff](https://docs.astral.sh/ruff/), using rules `E`, `F`, `I` and `W` and a line length of 88. A pre-commit hook is provided in `.pre-commit-config.yaml`.
+- **New tool modules.** A tool module exposes `TOOLS`, `NAMES`, `run(name, args, said)` and `execute(action, args)`, and is registered in `friday_brain._modules()`.
+- **Write tools.** Every tool that changes data or acts on the PC must be gated with `_asked(said, pattern)`, so that it runs only when the user asked for it.
+- **Tests.** New behaviour comes with a test in `tests/server/`. Tests must not call the network or a model; patch the shared HTTP clients instead.
+- **Secrets.** Never commit secrets. Keys belong in `~/.openjarvis/cloud-keys.env`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the pull request process.
 
 ## Roadmap
 
-- [ ] One-click Windows installer
-- [ ] macOS + Linux desktop orb
-- [ ] Custom wake words from the settings drawer
-- [ ] Friday logo and artwork (the image assets still carry upstream branding)
-- [ ] More free providers in the default OmniRoute combo
+- One-click Windows installer
+- Desktop app for macOS and Linux
+- Custom wake words from the settings panel
+- More providers in the default OmniRoute model group
 
-## FAQ
+## Acknowledgements
 
-**Is it really free?** Yes. NVIDIA and OpenRouter both offer free, rate-limited tiers, and Ollama is free and fully local. You never need a credit card to run Friday.
+Open Friday is a derivative work of two open-source projects:
 
-**Does it need a GPU?** No. Speech-to-text runs on the CPU. A 4 GB GPU makes the local fallback model faster; without one, Ollama runs on the CPU.
+- **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis).** The local-first personal AI framework from Stanford's [Hazy Research](https://hazyresearch.stanford.edu/) and [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/). It provides the engine layer, agents, tools, memory, skills, connectors, the eval suite, the Rust security crates, the CLI and the base user interface.
+  - Authors: Jon Saad-Falcon, Avanika Narayan, Robby Manihani, Tanvir Bhathal, Herumb Shandilya, Hakki Orhun Akengin, Gabriel Bo, Andrew Park, Matthew Hart, Caia Costello, Chuan Li, Christopher Ré and Azalia Mirhoseini.
+- **[Open Ultron](https://github.com/codeWithNitish01/OpenUltron)** by Nitish. It provides the voice assistant layer: the desktop orb and tray app, the wake word, the dashboard, the OmniRoute engine and the assistant tools.
 
-**Is my voice sent to the cloud?** No. The wake word and speech-to-text run locally. Only the text of your question goes to the cloud model, and only if you configured one.
+Open Friday adds:
 
-**Why "Friday"?** After F.R.I.D.A.Y., the assistant who took over from J.A.R.V.I.S. Because Friday is also a weekday, the wake word only counts at the start of what you say or after "hey" / "ok": "Friday, what's the time?" wakes it, "see you on Friday" doesn't.
+- the Friday voice and wake word;
+- the planner (tasks, repeating reminders, expenses, habits and notes);
+- meeting alerts;
+- instant commands;
+- voice ID.
 
+Voice ID uses the [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34 model trained on VoxCeleb ([model card](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), CC BY 4.0).
 
-
----
-
-## Credits: OpenJarvis
-
-Open Friday would not exist without **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis)**, created and owned by the **[open-jarvis](https://github.com/open-jarvis)** organization and developed at Stanford's **[Hazy Research](https://hazyresearch.stanford.edu/)** and **[Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/)** ([Stanford SAIL](https://ai.stanford.edu/)), as part of the [Intelligence Per Watt](https://www.intelligence-per-watt.ai/) research initiative.
-
-**OpenJarvis authors:** Jon Saad-Falcon, Avanika Narayan, Robby Manihani, Tanvir Bhathal, Herumb Shandilya, Hakki Orhun Akengin, Gabriel Bo, Andrew Park, Matthew Hart, Caia Costello, Chuan Li, Christopher Ré and Azalia Mirhoseini.
-
-**What comes from OpenJarvis:** the framework itself: the engine layer (Ollama, vLLM, cloud engines), agents, tools and registries, memory and storage backends, skills, connectors, channels, presets, the eval suite, the learning loop, the Rust security crates, the CLI and the base web/desktop UI.
-
-**What [Open Ultron](https://github.com/codeWithNitish01/OpenUltron) (by Nitish) added:** the voice assistant layer: desktop orb and tray app, offline wake word, the holographic HUD, the OmniRoute free-model engine with local fallback, the assistant brain and its tools (PC, browser, desktop control, reminders, calendar, Gmail, screen reading), the Ultron voice, Telegram voice notes, secret redaction for assistant tool output, and telemetry removal.
-
-**What Open Friday adds:** the name (package, CLI, environment variables), a weekday-safe "Friday" wake word, a clean, natural female voice in place of Ultron's metallic one (`FRIDAY_FX=1` brings the effect back), YURI's tasks, repeating reminders, snooze, package tracking and GitHub notifications, plus new meeting alerts and join, a voice expense tracker and habit streaks, with offline phrases for all of them.
-
-Open Friday is a derivative work used under the [Apache License 2.0](LICENSE); the original copyright notice is kept and attribution is in [NOTICE](NOTICE). Project site: [openjarvis.stanford.edu](https://openjarvis.stanford.edu/). If you use the framework in research, please cite the original paper:
+Attribution notices are kept in [NOTICE](NOTICE). If you use the framework in research, please cite the OpenJarvis paper:
 
 ```bibtex
 @misc{saadfalcon2026openjarvispersonalaipersonal,
@@ -365,10 +396,8 @@ Open Friday is a derivative work used under the [Apache License 2.0](LICENSE); t
 }
 ```
 
-Voice ID uses the [WeSpeaker](https://github.com/wenet-e2e/wespeaker) ResNet34 speaker model trained on VoxCeleb ([model](https://huggingface.co/Wespeaker/wespeaker-voxceleb-resnet34-LM), CC BY 4.0), run locally with onnxruntime.
-
-Friday is an independent project and is not affiliated with or endorsed by the OpenJarvis authors, the Open Ultron author, NVIDIA, OpenRouter or OmniRoute.
+Open Friday is an independent project. It is not affiliated with or endorsed by the OpenJarvis authors, the Open Ultron author, NVIDIA, OpenRouter or OmniRoute.
 
 ## License
 
-[Apache 2.0](LICENSE)
+Licensed under the [Apache License 2.0](LICENSE).

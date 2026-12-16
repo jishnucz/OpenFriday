@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from friday.engine._openai_compat import FRIDAY_SERVER_HEADER
+
 __all__ = ["SECURITY_HEADERS", "create_security_middleware"]
 
 
@@ -38,6 +40,8 @@ def create_security_middleware() -> Any:
                 return await call_next(request)
 
             response = await call_next(request)
+            # Lets engine probes see this is Friday, not vLLM/Uzu on the same port.
+            response.headers[FRIDAY_SERVER_HEADER] = "1"
             response.headers["X-Content-Type-Options"] = "nosniff"
             response.headers["X-Frame-Options"] = "DENY"
             response.headers["X-XSS-Protection"] = "1; mode=block"

@@ -127,7 +127,11 @@ def test_local_shortcuts_never_ask_a_model_or_web_search(client, monkeypatch):
 
 def test_local_chat_skips_cloud_and_web(client, monkeypatch):
     monkeypatch.setattr(friday_brain, "LOCAL_URL", "http://127.0.0.1:11434")
-    monkeypatch.setattr(friday_brain, "_local", lambda messages: {"content": "Local"})
+    monkeypatch.setattr(
+        friday_brain,
+        "_local",
+        lambda messages, local_only=False: {"content": "Local" if local_only else "?"},
+    )
     body = {"messages": [{"role": "user", "content": "write a haiku"}]}
     assert client.post("/v1/friday/local", json=body).text == "Local"
     monkeypatch.setattr(friday_brain, "LOCAL_URL", "https://example.invalid")

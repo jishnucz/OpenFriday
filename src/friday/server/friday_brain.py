@@ -523,7 +523,9 @@ def _to_ollama(m: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
-def _local(messages: list[dict[str, Any]], tools: bool = False) -> dict[str, Any]:
+def _local(
+    messages: list[dict[str, Any]], tools: bool = False, *, local_only: bool = False
+) -> dict[str, Any]:
     """The local Ollama model, with Friday's everyday tools so it works fully offline.
 
     Native /api/chat (not /v1) so the context can fit the tool list; same num_ctx and
@@ -561,6 +563,8 @@ def _local(messages: list[dict[str, Any]], tools: bool = False) -> dict[str, Any
             "tool_calls": None,
             "content": f"My local model isn't installed. Run: ollama pull {model}"
             if missing
+            else "I can't reach Ollama on this PC. Start Ollama and try again."
+            if local_only  # Settings -> Local only: the cloud wasn't asked
             else "I can't reach the cloud or my local brain right now. Check the internet, or start Ollama.",
         }
     try:
@@ -1218,7 +1222,7 @@ def friday_local(command: _ReplyRequest, request: Request) -> Response:
     if result is None:
         if not is_loopback(LOCAL_URL):
             raise HTTPException(409, "Local chat requires Ollama on this PC.")
-        result = _local(command.messages)["content"]
+        result = _local(command.messages, local_only=True)["content"]
     return Response(
         result, media_type="text/plain", headers={"Cache-Control": "no-store"}
     )

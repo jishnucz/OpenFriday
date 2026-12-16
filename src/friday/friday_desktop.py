@@ -1031,8 +1031,10 @@ class FridayApp:
                         self.mouth.say(_persona(ev["text"]))
                         if self.icon is not None:
                             self.icon.notify(ev["text"][:250], "Friday")
+            except httpx.HTTPError:
+                pass  # server not up yet or restarting: try again next poll
             except Exception:
-                pass
+                log.exception("Reminder poll failed")
             time.sleep(4)
 
     def _toggle(self, key: str):

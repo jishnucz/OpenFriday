@@ -19,8 +19,11 @@ def test_banner_empty_when_all_ready(
 
 
 def test_banner_shows_rust_building(tmp_openjarvis_home: Path) -> None:
-    """Pending rust ext (no marker file) is shown as 'building'."""
-    s = _bg_state.get_status()  # all pending
+    """A running builder (live bg.pid) is shown as 'building'."""
+    import os
+
+    (tmp_openjarvis_home / ".state" / "bg.pid").write_text(str(os.getpid()))
+    s = _bg_state.get_status()
     banner = render_startup_banner(s)
     assert "Rust extension" in banner
     assert "building" in banner.lower()

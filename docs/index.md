@@ -1,247 +1,161 @@
 ---
-title: Friday
-description: Personal AI, On Personal Devices
+title: Open Friday
+description: A local-first voice assistant for Windows, built on the OpenJarvis framework.
 search:
   boost: 2
 hide:
   - navigation
+  - toc
 ---
 
-# Personal AI, On Personal Devices
+<div class="friday-hero" markdown>
 
-<p class="hero-tagline">
-Friday is a research framework for composable, on-device AI systems.
-Build personal AI that runs on your hardware. Cloud APIs are optional.
-</p>
+<img src="assets/friday/friday-orb.webp" alt="The Friday orb moving through its states: standby, listening, thinking, using a tool and speaking" width="200">
 
-<div class="grid cards" markdown>
+# Open Friday
 
--   :material-image-multiple:{ .lg .middle } **See what people use it for**
+<p class="hero-tagline">A local-first voice assistant for Windows, built on the OpenJarvis framework.</p>
 
-    ---
-
-    A gallery of real setups — morning briefs that summarize your overnight Slack and email, a Discord companion that knows your calendar, a code reviewer that works at 30,000 feet. Outcome-first, with links to the docs that explain how to build each one.
-
-    [:octicons-arrow-right-24: Browse the Showcase](showcase/index.md)
+[Get started](getting-started/voice-assistant.md){ .md-button .md-button--primary }
+[Using Friday](friday/usage.md){ .md-button }
+[View on GitHub](https://github.com/jishnucz/OpenFriday){ .md-button }
 
 </div>
 
----
+<figure markdown>
+  ![The Friday dashboard in the Gold theme: the orb in the centre, a conversation transcript and a system panel](assets/friday/friday-dashboard.png){ loading=lazy }
+</figure>
 
-## Why Friday?
+## Overview
 
-Personal AI agents are exploding in popularity, but nearly all of them still route intelligence through cloud APIs. Your "personal" AI continues to depend on someone else's server. At the same time, our [Intelligence Per Watt](https://www.intelligence-per-watt.ai/) research showed that local language models already handle 88.7% of single-turn chat and reasoning queries, with intelligence efficiency improving 5.3× from 2023 to 2025. The models and hardware are increasingly ready. What has been missing is the software stack to make local-first personal AI practical.
+Open Friday is a personal assistant that you talk to. It starts with Windows, listens for the wake word “Friday”, and answers by voice and in a browser dashboard. It manages tasks, reminders, expenses, habits and notes, reads the news and the weather, and can control the PC.
 
-Friday is that stack. It is a framework for local-first personal AI, built around three core ideas: shared primitives for building on-device agents; evaluations that treat energy, FLOPs, latency, and dollar cost as first-class constraints alongside accuracy; and a learning loop that improves models using local trace data. The goal is simple: make it possible to build personal AI agents that run locally by default, calling the cloud only when truly necessary. Friday aims to be both a research platform and a production foundation for local AI, in the spirit of PyTorch.
+Common requests, such as the time, timers, arithmetic, unit conversion and planner commands, are handled directly without a language model. Everything else goes to a local model through [Ollama](https://ollama.com), or to an optional cloud model.
 
----
+All services listen on `127.0.0.1` only. Your planner data is stored in a local SQLite database.
 
-## Get Started
+## Features
 
-=== "Browser App"
+<div class="grid cards" markdown>
 
-    Run the full chat UI locally with one script:
+-   **Voice and interface**
+
+    ---
+
+    An offline “Friday” wake word that ignores the word in ordinary speech. Local speech-to-text with faster-whisper, an Edge neural voice or Windows SAPI offline, optional voice ID, a full-screen dashboard with seven colour themes, and a tray app with a floating orb.
+
+-   **Productivity**
+
+    ---
+
+    Tasks with validated due dates, one-off and repeating reminders, snooze and timers, a Today planner, expenses with CSV export, habit streaks, notes with search, a weekly review and meeting alerts.
+
+-   **Information**
+
+    ---
+
+    Weather, news and web search. The time in another city, days until a date, definitions and spelling, calculations and unit conversion, site status, a speed test, your public IP, and on this day in history.
+
+-   **PC and integrations**
+
+    ---
+
+    Media keys, volume, brightness, apps, clipboard, files and screen description. Browser automation, Gmail drafts, Google Calendar through an iCal link, a Telegram bot, GitHub notifications and parcel tracking.
+
+-   **Safety**
+
+    ---
+
+    Secrets, one-time codes and card numbers are redacted before text reaches a model. Actions with side effects need approval, every action is logged, and requests are checked for Host and Origin.
+
+-   **Local first**
+
+    ---
+
+    Instant commands need no model at all. Everything else runs on a local Ollama model unless you add a cloud model, and Local-only mode keeps general chat on the PC.
+
+</div>
+
+## Quick start
+
+=== "Windows (recommended)"
+
+    1. Install the current [Node.js 22 LTS](https://nodejs.org) (22.22 or newer) and [Ollama](https://ollama.com/download).
+    2. Clone the repository:
+
+        ```bash
+        git clone https://github.com/jishnucz/OpenFriday.git
+        ```
+
+    3. Double-click **`Setup Friday.cmd`**. It installs the Python and Node dependencies and, if Ollama has no compatible model, downloads the default one.
+    4. Double-click **`Start Friday.cmd`**, then say “Hey Friday”.
+
+=== "Manual (any OS)"
 
     ```bash
     git clone https://github.com/jishnucz/OpenFriday.git
     cd OpenFriday
-    ./scripts/quickstart.sh
+    uv sync --extra desktop --extra voice --extra friday-desktop --extra browser
+    cd frontend && npm install && cd ..
+    ollama pull qwen3.5:2b
+    uv run friday gui
     ```
 
-    This installs dependencies, starts Ollama + a local model, launches the backend
-    and frontend, and opens `http://localhost:5173` in your browser.
+    Then open `http://localhost:5173/friday`. The desktop app and PC control need Windows.
 
-    Also see the [PC Voice Assistant & Agent Setup](getting-started/voice-assistant.md) guide for a non-interactive setup path.
+Requirements: Windows 10 or 11, Python 3.11 to 3.13, [uv](https://docs.astral.sh/uv/getting-started/installation/), Node.js 22.22 or newer, Ollama and a microphone. The full walkthrough is in the [setup guide](getting-started/voice-assistant.md).
 
-=== "Desktop App"
+## What you can say
 
-    The desktop app is a native window for the Friday UI.
-    The backend (Ollama + inference) runs on your machine — start it first, then open the app.
+| Goal | Example |
+|---|---|
+| Ask anything | “Hey Friday, what's the weather tomorrow?” |
+| Add a task | “Add task submit report due Friday” |
+| Reschedule | “Move task 1 to tomorrow” |
+| Set a reminder | “Remind me to call home tomorrow at 8 am” |
+| Repeat a reminder | “Remind me to pay rent every month on the 1st at 10 am” |
+| Log spending | “I spent 120 on coffee” |
+| Plan the day | “Plan my day” |
+| Weekly review | “How was my week?” |
 
-    **Step 1.** Start the backend:
+Ask “What can you do?” for the full list. See [Using Friday](friday/usage.md) for the dashboard, the Today planner and troubleshooting.
 
-    ```bash
-    git clone https://github.com/jishnucz/OpenFriday.git
-    cd OpenFriday
-    ./scripts/quickstart.sh
-    ```
+## Architecture
 
-    **Step 2.** Download and open the desktop app:
+```
+voice or text
+ └─> desktop app or dashboard
+      └─> Friday server (127.0.0.1:8000)
+           ├── instant commands (no model)
+           ├─> OmniRoute (127.0.0.1:20128) ─> cloud models (optional)
+           └─> Ollama (127.0.0.1:11434) ─> local model and vision
+```
 
-    [Download for macOS](https://github.com/jishnucz/OpenFriday/releases/latest/download/Friday_universal.dmg){ .md-button .md-button--primary }
+The server tries instant commands first. Anything else goes to the cloud model when one is configured, and to the local model otherwise. If the cloud is unreachable, the local model takes over.
 
-    Also available for [Windows](https://github.com/jishnucz/OpenFriday/releases/latest/download/Friday_x64-setup.exe), [Linux (DEB)](https://github.com/jishnucz/OpenFriday/releases/latest/download/Friday_amd64.deb), and [Linux (RPM)](https://github.com/jishnucz/OpenFriday/releases/latest/download/Friday_x86_64.rpm). See the [Downloads](downloads.md) page for details.
+The underlying framework (engines, agents, tools, memory, skills and evals) is documented in the [Framework](framework/index.md) section.
 
-    The app connects to `http://localhost:8000` automatically.
+## Acknowledgements
 
-    !!! warning "macOS first launch"
+Open Friday is a derivative work of two open-source projects:
 
-        Run `xattr -cr /Applications/Friday.app` if the app shows as "damaged".
+- **[OpenJarvis](https://github.com/open-jarvis/OpenJarvis).** The local-first personal AI framework from Stanford's [Hazy Research](https://hazyresearch.stanford.edu/) and [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/). It provides the engine layer, agents, tools, memory, skills, connectors, the eval suite, the Rust security crates, the CLI and the base user interface.
+- **[Open Ultron](https://github.com/codeWithNitish01/OpenUltron)** by Nitish. It provides the voice assistant layer: the desktop orb and tray app, the wake word, the dashboard, the OmniRoute engine and the assistant tools.
 
-=== "Python SDK"
+Open Friday adds the Friday voice and wake word, the planner, meeting alerts, instant commands and voice ID.
 
-    ```python
-    from friday import Friday
-
-    j = Friday()                              # auto-detect engine
-    response = j.ask("Explain quicksort.")
-    print(response)
-    ```
-
-    For more control, use `ask_full()` to get usage stats, model info, and tool results:
-
-    ```python
-    result = j.ask_full(
-        "What is 2 + 2?",
-        agent="orchestrator",
-        tools=["calculator"],
-    )
-    print(result["content"])       # "4"
-    print(result["tool_results"])  # [{tool_name: "calculator", ...}]
-    ```
-
-=== "CLI"
-
-    ```bash
-    friday ask "What is the capital of France?"
-
-    friday ask --agent orchestrator --tools calculator "What is 137 * 42?"
-
-    friday serve --port 8000
-
-    friday memory index ./docs/
-    friday memory search "configuration options"
-    ```
-
----
-
-## Five Primitives for Personal AI
-
-Friday is built around five composable layers. Each has a clean interface and can be swapped independently.
-
-1. **Intelligence** — Pick a model, or let Friday pick one for your hardware. Manages the full catalog of local models across providers.
-2. **Engine** — The inference runtime: [Ollama](https://ollama.com), [vLLM](https://github.com/vllm-project/vllm), [SGLang](https://github.com/sgl-project/sglang), [llama.cpp](https://github.com/ggerganov/llama.cpp), cloud APIs, and more. Auto-detects your hardware and recommends the best fit.
-3. **Agents** — Multi-step reasoning with tool use. Eight built-in agent types from simple chat to orchestrated workflows.
-4. **Tools & Memory** — Web search, calculator, file I/O, code interpreter, retrieval, persistent local state, and any external MCP server.
-5. **Learning** — Your AI gets better over time. Every interaction generates traces that drive automatic improvements to model weights, prompts, and agent behavior.
-
----
-
-## Key Features
-
-<div class="grid cards" markdown>
-
--   **10+ Engine Backends**
-
-    ---
-
-    [Ollama](https://ollama.com), [vLLM](https://github.com/vllm-project/vllm), [SGLang](https://github.com/sgl-project/sglang), [llama.cpp](https://github.com/ggerganov/llama.cpp), [MLX](https://github.com/ml-explore/mlx), [Exo](https://github.com/exo-explore/exo), [LiteLLM](https://github.com/BerriAI/litellm), cloud (OpenAI/Anthropic/Google), and more. Same `InferenceEngine` interface, swap freely.
-
--   **Automated Workflows**
-
-    ---
-
-    Cron-based agents that monitor, summarize, and act. Code review, email triage, research digests — running 24/7 on your hardware.
-
--   **Hardware-Aware**
-
-    ---
-
-    Auto-detects GPU vendor, model, and VRAM. Recommends the optimal engine for your hardware.
-
--   **Offline-First**
-
-    ---
-
-    All core functionality works without a network connection. Cloud APIs are optional extras.
-
--   **OpenAI-Compatible API**
-
-    ---
-
-    `friday serve` starts a FastAPI server with SSE streaming. Drop-in replacement for OpenAI clients.
-
--   **Energy & Cost Tracking**
-
-    ---
-
-    Built-in telemetry for GPU power draw, token costs, and latency. See exactly what each query costs in watts and dollars.
-
-</div>
-
----
-
-## Documentation
-
-<div class="grid cards" markdown>
-
--   **[Getting Started](getting-started/installation.md)**
-
-    ---
-
-    Install Friday, configure your first engine, and run your first query.
-
--   **[User Guide](user-guide/cli.md)**
-
-    ---
-
-    CLI, Python SDK, and guides for [Morning Digest](user-guide/morning-digest.md), [Deep Research](user-guide/deep-research.md), [Code Assistant](user-guide/code-assistant.md), [Scheduled Monitor](user-guide/scheduled-monitor.md), [Simple Chat](user-guide/chat-simple.md), [Evaluations](user-guide/evaluations.md), agents, memory, tools, and telemetry.
-
--   **[Architecture](architecture/overview.md)**
-
-    ---
-
-    Five-primitive design, registry pattern, query flow, and cross-cutting learning.
-
--   **[API Reference](api-reference/friday/index.md)**
-
-    ---
-
-    Auto-generated reference for every module.
-
--   **[Deployment](deployment/docker.md)**
-
-    ---
-
-    Docker, systemd, launchd. GPU-accelerated container images.
-
--   **[Development](development/contributing.md)**
-
-    ---
-
-    Contributing guide, extension patterns, roadmap, and changelog.
-
-</div>
-
-## Research
-
-OpenJarvis is part of [Intelligence Per Watt](https://www.intelligence-per-watt.ai/), a research initiative studying the efficiency of on-device AI systems. Developed at [Hazy Research](https://hazyresearch.stanford.edu/) and the [Scaling Intelligence Lab](https://scalingintelligence.stanford.edu/) at [Stanford SAIL](https://ai.stanford.edu/).
-
-Read the [blog post](https://openjarvis.stanford.edu/) for the full research motivation, architecture details, and experimental results.
-
-## Citation
+If you use the framework in research, please cite the OpenJarvis paper:
 
 ```bibtex
 @misc{saadfalcon2026openjarvispersonalaipersonal,
-      title={OpenJarvis: Personal AI, On Personal Devices}, 
+      title={OpenJarvis: Personal AI, On Personal Devices},
       author={Jon Saad-Falcon and Avanika Narayan and Robby Manihani and Tanvir Bhathal and Herumb Shandilya and Hakki Orhun Akengin and Gabriel Bo and Andrew Park and Matthew Hart and Caia Costello and Chuan Li and Christopher Ré and Azalia Mirhoseini},
       year={2026},
       eprint={2605.17172},
       archivePrefix={arXiv},
       primaryClass={cs.LG},
-      url={https://arxiv.org/abs/2605.17172}, 
+      url={https://arxiv.org/abs/2605.17172},
 }
 ```
 
-## Sponsors
-
-<p>
-  <a href="https://www.laude.org/">Laude Institute</a> &bull;
-  <a href="https://datascience.stanford.edu/marlowe">Stanford Marlowe</a> &bull;
-  <a href="https://cloud.google.com/">Google Cloud Platform</a> &bull;
-  <a href="https://lambda.ai/">Lambda Labs</a> &bull;
-  <a href="https://ollama.com/">Ollama</a> &bull;
-  <a href="https://research.ibm.com/">IBM Research</a> &bull;
-  <a href="https://hai.stanford.edu/">Stanford HAI</a>
-</p>
-
+Open Friday is an independent project. It is not affiliated with or endorsed by the OpenJarvis authors, the Open Ultron author, NVIDIA, OpenRouter or OmniRoute. It is licensed under the [Apache License 2.0](https://github.com/jishnucz/OpenFriday/blob/main/LICENSE).

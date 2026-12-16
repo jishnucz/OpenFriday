@@ -178,14 +178,21 @@ def _check_engines(
                     "Remote or unknown endpoint — not probed (use --probe-remote)",
                 )
             )
-        elif probe.healthy:
-            results.append(CheckResult(f"Engine: {key}", "ok", "Reachable"))
+            continue
+        # Name the probed address: several engines share default ports (vLLM and
+        # Uzu use 8000, which is also Friday's own API).
+        where = getattr(probe.engine, "_host", "")
+        at = f" at {where}" if where else ""
+        if probe.healthy:
+            results.append(CheckResult(f"Engine: {key}", "ok", f"Reachable{at}"))
         elif probe.error:
             results.append(
-                CheckResult(f"Engine: {key}", "warn", f"Unreachable ({probe.error})")
+                CheckResult(
+                    f"Engine: {key}", "warn", f"Unreachable{at} ({probe.error})"
+                )
             )
         else:
-            results.append(CheckResult(f"Engine: {key}", "warn", "Unreachable"))
+            results.append(CheckResult(f"Engine: {key}", "warn", f"Unreachable{at}"))
 
     if not results:
         results.append(CheckResult("Engines", "warn", "No engines registered"))
@@ -521,9 +528,14 @@ def doctor(as_json: bool, probe_remote: bool) -> None:
             f"{scripts_dir}/build-extension.sh"
         )
         bg_failed = True
-    else:
+    elif bg.rust_extension == "pending":
         console.print(
             "  [yellow]…[/yellow] Rust extension: building (run in background)"
+        )
+    else:
+        console.print(
+            "  [dim]Rust extension: not installed (optional, Friday works without it)"
+            "[/dim]"
         )
 
     if not bg.models:

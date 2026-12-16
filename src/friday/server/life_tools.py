@@ -69,8 +69,8 @@ def _fn(
 TOOLS = [
     _fn(
         "add_task",
-        "Add a to-do task. 'due' is 'today', 'tomorrow', a "
-        "weekday name or YYYY-MM-DD (optional).",
+        "Add a to-do task. 'due' (optional) is the user's own date words: "
+        "'today', 'tomorrow', a weekday, '5 March' or YYYY-MM-DD.",
         {"title": _S, "due": _S},
         ["title"],
     ),
@@ -92,7 +92,8 @@ TOOLS = [
     ),
     _fn(
         "reschedule_task",
-        "Move an open task by number to today, tomorrow, a weekday or YYYY-MM-DD.",
+        "Move an open task by number. 'due' is the user's own date words: "
+        "'today', 'tomorrow', a weekday, '5 March' or YYYY-MM-DD.",
         {"id": _I, "due": _S},
         ["id", "due"],
     ),
@@ -236,17 +237,87 @@ def guess_category(note: str) -> str:
     )
 
 
-def due_day(raw: str | None) -> str | None:
-    raw = str(raw or "").strip().lower()
+class BadDate(ValueError):
+    """A due date that can't be used; the message is safe to say to the user."""
+
+
+_MONTH_NUMBER = {m.lower(): i for i, m in enumerate(calendar.month_name) if m}
+_MONTH_NUMBER |= {m.lower(): i for i, m in enumerate(calendar.month_abbr) if m}
+_MONTH_NUMBER["sept"] = 9
+_MONTH = "|".join(sorted(_MONTH_NUMBER, key=len, reverse=True))
+# "the 31st of February", "5 March 2027", "March 5th, 2027" and "2027-03-05".
+_DATE = re.compile(
+    rf"(?<![\w-])(?:(?:the )?(?P<d1>\d{{1,2}})(?:st|nd|rd|th)?(?: of)? (?P<m1>{_MONTH})\.?"
+    rf"(?:,? (?P<y1>\d{{4}}))?"
+    rf"|(?P<m2>{_MONTH})\.? (?:the )?(?P<d2>\d{{1,2}})(?:st|nd|rd|th)?(?:,? (?P<y2>\d{{4}}))?"
+    r"|(?P<y3>\d{4})-(?P<m3>\d{1,2})-(?P<d3>\d{1,2}))(?![\w-])",
+    re.I,
+)
+# The same shapes without groups, for commands that capture a due date.
+DATE_WORDS = re.sub(r"\(\?P<\w+>", "(?:", _DATE.pattern)
+
+
+def _calendar_day(m: re.Match[str], today: date) -> date:
+    """The date a _DATE match names; without a year, the next one from today on."""
+    day = int(m["d1"] or m["d2"] or m["d3"])
+    month = (
+        _MONTH_NUMBER[(m["m1"] or m["m2"]).lower()] if m["m3"] is None else int(m["m3"])
+    )
+    year = m["y1"] or m["y2"] or m["y3"]
+    if m["m3"] is not None:
+        label = m[0]
+    else:
+        label = f"{calendar.month_name[month]} {day}" + (f", {year}" if year else "")
+    if 1 <= month <= 12:
+        years = [int(year)] if year else range(today.year, today.year + 9)
+        for y in years:
+            try:
+                found = date(y, month, day)
+            except ValueError:
+                continue
+            if year or found >= today:
+                return found
+    raise BadDate(f"{label} isn't a real date.")
+
+
+def due_day(raw: str | None, today: date | None = None) -> str | None:
+    """YYYY-MM-DD for today/tomorrow/yesterday, a weekday or a calendar date.
+
+    Raises BadDate for an impossible or unreadable date instead of guessing one.
+    """
+    today = today or date.today()
+    raw = re.sub(r"\s+", " ", str(raw or "")).strip().rstrip(".!?").lower()
     if not raw:
         return None
-    if raw in ("today", "tomorrow"):
-        return (date.today() + timedelta(days=raw == "tomorrow")).isoformat()
+    offsets = {"yesterday": -1, "today": 0, "tomorrow": 1}
+    if raw in offsets:
+        return (today + timedelta(days=offsets[raw])).isoformat()
     if raw in WEEKDAYS:  # the coming one; today if it's that day
         return (
-            date.today() + timedelta((WEEKDAYS.index(raw) - date.today().weekday()) % 7)
+            today + timedelta((WEEKDAYS.index(raw) - today.weekday()) % 7)
         ).isoformat()
-    return date.fromisoformat(raw).isoformat()
+    m = _DATE.fullmatch(raw)
+    if m is None:
+        raise BadDate(
+            f"I couldn't read “{raw}” as a date. "
+            "Try today, tomorrow, a weekday, 5 March or 2027-03-05."
+        )
+    return _calendar_day(m, today).isoformat()
+
+
+def _checked_due(raw: Any, said: str) -> str | None:
+    """A due date safe to save: never impossible, and never in the past unless the
+    user's own words name that day (a model must not backdate from vague input)."""
+    today = date.today()
+    stated = set()
+    for m in _DATE.finditer(said):
+        stated.add(_calendar_day(m, today).isoformat())  # BadDate: "31st of February"
+    due = due_day(raw, today)
+    if "yesterday" in said.lower():
+        stated.add((today - timedelta(days=1)).isoformat())
+    if due and due < today.isoformat() and due not in stated:
+        raise BadDate(f"{due} has already passed.")
+    return due
 
 
 # -- repeating reminders (rules live in assistant_tools' reminders table) ------
@@ -609,11 +680,11 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                 else "No completed task with that number."
             )
         try:
-            due = due_day(args.get("due"))
-        except (ValueError, OverflowError):
-            due = None
+            due = _checked_due(args.get("due"), said)
+        except BadDate as exc:
+            return f"{exc} Task {key} is unchanged."
         if not due:
-            return "Use today, tomorrow, a weekday or a YYYY-MM-DD date."
+            return f"Which day? Task {key} is unchanged."
         with _lock, _db() as con:
             changed = con.execute(
                 "UPDATE tasks SET due=? WHERE id=? AND done=0", (due, key)
@@ -631,9 +702,9 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
         if not title:
             return "What's the task?"
         try:
-            due = due_day(args.get("due"))
-        except ValueError:
-            return "Use today, tomorrow, a weekday or a YYYY-MM-DD date."
+            due = _checked_due(args.get("due"), said)
+        except BadDate as exc:
+            return f"{exc} I didn't add the task."
         with _lock, _db() as con:
             tid = con.execute(
                 "INSERT INTO tasks (title, due, ts) VALUES (?,?,?)",
@@ -1046,7 +1117,7 @@ def run(name: str, args: dict[str, Any], said: str) -> Any:
                         note,
                     ]
                 )
-        return f"Saved {len(rows)} expenses to {path}."
+        return f"Saved {len(rows)} expense{'s' * (len(rows) != 1)} to {path}."
 
     return f"Unknown life tool {name}"
 

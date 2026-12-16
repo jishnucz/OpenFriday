@@ -95,6 +95,10 @@ cd OpenFriday
 
 **Step 2.** Download and open the desktop app:
 
+!!! warning "Installers not published yet"
+
+    Open Friday has no published release yet, so the download links below will not work until the first release. On Windows, use `Setup Friday.cmd` as described in [Set up Friday](../getting-started/voice-assistant.md), or build the app from source.
+
 | Platform | Download |
 |----------|----------|
 | macOS (Universal) | [:material-download: **Friday.dmg**](https://github.com/jishnucz/OpenFriday/releases/latest/download/Friday_universal.dmg) |

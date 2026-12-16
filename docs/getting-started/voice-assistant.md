@@ -1,13 +1,21 @@
 ---
-title: PC Voice Assistant & Agent Setup
-description: Official non-interactive setup path for the Friday PC voice assistant and HUD
+title: Set up Friday
+description: Install and set up the Open Friday voice assistant, its dashboard and the local model.
 search:
   boost: 3
 ---
 
-# PC Voice Assistant & Agent-Driven Setup
+# Set up Friday
 
-This guide provides the official, self-contained setup path for running OpenFriday's PC voice assistant (desktop orb, wake word, speech-to-text, text-to-speech, and HUD). Every step uses non-interactive commands so both developers and automated setup agents can execute them directly from this repository without relying on third-party setup guides.
+This guide installs the Open Friday voice assistant: the desktop orb, the wake word, speech-to-text, text-to-speech and the dashboard. Every step uses non-interactive commands, so it can also be followed by an automated setup agent.
+
+!!! tip "Windows: the short path"
+
+    1. Install the current [Node.js 22 LTS](https://nodejs.org) (22.22 or newer) and [Ollama](https://ollama.com/download).
+    2. Clone the repository, then double-click **`Setup Friday.cmd`**. It installs the Python and Node dependencies and, if Ollama has no compatible model, downloads the default one. If Node.js is older than 22.22, it stops before installing the dashboard and says which version to install.
+    3. Double-click **`Start Friday.cmd`**.
+
+    The steps below do the same by hand, and work on any OS.
 
 ---
 
@@ -18,7 +26,7 @@ This guide provides the official, self-contained setup path for running OpenFrid
 | OS | Windows 10/11 (full orb + PC tools), macOS, or Linux | Server, CLI, and browser HUD run on all three OSes |
 | Python | 3.11 – 3.13 | Python 3.14 is unsupported (`requires-python = ">=3.11,<3.14"`) |
 | `uv` | Latest | Python package and virtual-environment manager |
-| Node.js | 22+ | Required for the HUD frontend (and optional OmniRoute) |
+| Node.js | 22.22 or newer, with npm 10.9 or newer | Required for the dashboard (and optional OmniRoute). The current Node.js 22 LTS meets both. |
 | Ollama | Latest (optional if using cloud) | Local fallback model and local screen-reading vision model |
 | Rust toolchain | Stable (optional) | Required only when adding `--group desktop-native` |
 

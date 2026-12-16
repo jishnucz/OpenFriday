@@ -39,12 +39,12 @@
   --md-primary-fg-color: #2b2b2b;
   --md-primary-fg-color--light: #444444;
   --md-primary-fg-color--dark: #1a1a1a;
-  --md-accent-fg-color: #3d5a80;
-  --md-accent-fg-color--transparent: rgba(61, 90, 128, 0.07);
+  --md-accent-fg-color: #8a5a00;
+  --md-accent-fg-color--transparent: rgba(138, 90, 0, 0.07);
   --md-default-bg-color: #f8f7f4;
   --md-default-fg-color: #2b2b2b;
   --md-default-fg-color--light: #666666;
-  --md-typeset-a-color: #3d5a80;
+  --md-typeset-a-color: #8a5a00;
   --md-code-bg-color: #f0efeb;
 }
 
@@ -53,12 +53,12 @@
   --md-primary-fg-color: #1a1a1a;
   --md-primary-fg-color--light: #2b2b2b;
   --md-primary-fg-color--dark: #0f0f0f;
-  --md-accent-fg-color: #8da9c4;
-  --md-accent-fg-color--transparent: rgba(141, 169, 196, 0.1);
+  --md-accent-fg-color: #e0b354;
+  --md-accent-fg-color--transparent: rgba(224, 179, 84, 0.1);
   --md-default-bg-color: #1a1a1a;
   --md-default-fg-color: #e8e6e1;
   --md-default-fg-color--light: #999999;
-  --md-typeset-a-color: #8da9c4;
+  --md-typeset-a-color: #e0b354;
   --md-code-bg-color: #222222;
 }
 
@@ -484,7 +484,7 @@
 
 /* Light theme modal */
 [data-md-color-scheme="default"] {
-  --docsearch-primary-color: #3d5a80;
+  --docsearch-primary-color: #8a5a00;
   --docsearch-text-color: #2b2b2b;
   --docsearch-muted-color: #666666;
   --docsearch-container-background: rgba(43, 43, 43, 0.6);
@@ -492,11 +492,11 @@
   --docsearch-modal-shadow: 0 4px 30px rgba(0, 0, 0, 0.15);
   --docsearch-searchbox-background: #f0efeb;
   --docsearch-searchbox-focus-background: #ffffff;
-  --docsearch-searchbox-shadow: inset 0 0 0 2px #3d5a80;
+  --docsearch-searchbox-shadow: inset 0 0 0 2px #8a5a00;
   --docsearch-hit-background: #ffffff;
   --docsearch-hit-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   --docsearch-hit-color: #2b2b2b;
-  --docsearch-highlight-color: #3d5a80;
+  --docsearch-highlight-color: #8a5a00;
   --docsearch-logo-color: #666666;
   --docsearch-footer-background: #f0efeb;
   --docsearch-footer-shadow: 0 -1px 0 rgba(0, 0, 0, 0.08);
@@ -507,7 +507,7 @@
 
 /* Dark theme modal */
 [data-md-color-scheme="slate"] {
-  --docsearch-primary-color: #8da9c4;
+  --docsearch-primary-color: #e0b354;
   --docsearch-text-color: #e8e6e1;
   --docsearch-muted-color: #999999;
   --docsearch-container-background: rgba(0, 0, 0, 0.7);
@@ -515,11 +515,11 @@
   --docsearch-modal-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
   --docsearch-searchbox-background: #222222;
   --docsearch-searchbox-focus-background: #2b2b2b;
-  --docsearch-searchbox-shadow: inset 0 0 0 2px #8da9c4;
+  --docsearch-searchbox-shadow: inset 0 0 0 2px #e0b354;
   --docsearch-hit-background: #222222;
   --docsearch-hit-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   --docsearch-hit-color: #e8e6e1;
-  --docsearch-highlight-color: #8da9c4;
+  --docsearch-highlight-color: #e0b354;
   --docsearch-logo-color: #999999;
   --docsearch-footer-background: #222222;
   --docsearch-footer-shadow: 0 -1px 0 rgba(255, 255, 255, 0.08);
@@ -583,4 +583,43 @@
   border-radius: 8px;
   border: 1px solid var(--md-default-fg-color--lightest, rgba(0, 0, 0, 0.08));
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* ── Open Friday home hero ────────────────────────────────────────── */
+.md-typeset .friday-hero {
+  text-align: center;
+  margin: 1rem 0 2rem;
+}
+.md-typeset .friday-hero img {
+  display: block;
+  margin: 0 auto 0.5rem;
+  max-width: 45vw;
+}
+.md-typeset .friday-hero h1 {
+  margin-bottom: 0.4rem;
+}
+.md-typeset .friday-hero .hero-tagline {
+  margin: 0 auto 1.4rem;
+}
+.md-typeset .friday-hero .md-button {
+  margin: 0.25rem;
+}
+.md-typeset .md-button--primary {
+  background-color: var(--md-accent-fg-color);
+  border-color: var(--md-accent-fg-color);
+  color: #ffffff;
+}
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+  color: #1a1a1a;
+}
+.md-typeset figure img {
+  border-radius: 0.6rem;
+  box-shadow: 0 0.4rem 1.6rem rgba(0, 0, 0, 0.18);
+}
+[data-md-color-scheme="slate"] .md-typeset .md-button:not(.md-button--primary) {
+  color: var(--md-default-fg-color);
+  border-color: var(--md-default-fg-color--light);
+}
+.md-typeset .friday-hero img {
+  border-radius: 1rem;
 }

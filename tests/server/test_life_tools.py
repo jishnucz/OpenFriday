@@ -25,11 +25,13 @@ def test_tasks_add_list_complete_and_only_on_request():
     )
     life_tools.run("add_task", {"title": "Buy milk"}, "add buy milk to my to-do list")
     life_tools.run(
-        "add_task", {"title": "Old thing", "due": "2020-01-01"}, "add task old thing"
+        "add_task",
+        {"title": "Old thing", "due": "2020-01-01"},
+        "add task old thing due 2020-01-01",  # a past date only when the user says it
     )
     assert life_tools.run(
         "add_task", {"title": "x", "due": "someday"}, "add task x"
-    ).startswith("Use")
+    ).startswith("I couldn't read “someday” as a date.")
 
     today = life_tools.run("list_tasks", {"when": "today"}, "")
     assert (
@@ -356,7 +358,9 @@ def test_notes_save_search_and_delete():
 def test_weekly_review_and_expense_export(tmp_path, monkeypatch):
     life_tools.run("add_task", {"title": "Finish slides"}, "add task finish slides")
     life_tools.run(
-        "add_task", {"title": "Old thing", "due": "2020-01-01"}, "add task old thing"
+        "add_task",
+        {"title": "Old thing", "due": "2020-01-01"},
+        "add task old thing due 2020-01-01",  # a past date only when the user says it
     )
     life_tools.run("complete_task", {"id_or_text": "slides"}, "I finished the slides")
     life_tools.run(
@@ -374,7 +378,7 @@ def test_weekly_review_and_expense_export(tmp_path, monkeypatch):
     monkeypatch.setenv("FRIDAY_EXPORT_DIR", str(tmp_path / "out"))
     assert life_tools.run("export_expenses", {}, "show my spending").startswith("Only")
     assert life_tools.run("export_expenses", {}, "export my expenses").startswith(
-        "Saved 1 expenses to"
+        "Saved 1 expense to"
     )
     lines = (
         (tmp_path / "out" / "expenses.csv").read_text(encoding="utf-8-sig").splitlines()

@@ -19,14 +19,15 @@ from friday.core import config
 class BgStatus:
     """Snapshot of background-work state."""
 
-    rust_extension: str = "pending"  # pending | ready | failed
+    rust_extension: str = "absent"  # absent | pending | ready | failed
     rust_error: str = ""
     models: Dict[str, str] = field(
         default_factory=dict
     )  # id -> pending|downloading|ready|failed
 
     def all_ready(self) -> bool:
-        if self.rust_extension != "ready":
+        # "absent": the optional extension isn't installed and nothing is building it.
+        if self.rust_extension not in ("ready", "absent"):
             return False
         if any(s != "ready" for s in self.models.values()):
             return False
@@ -84,6 +85,14 @@ def _read_model_markers(models_dir: Path, *, versioned: bool) -> Dict[str, str]:
     return seen
 
 
+def _builder_running(pid_file: Path) -> bool:
+    """Whether bg-orchestrator.sh (it deletes its pid file on exit) is still alive."""
+    import psutil  # os.kill(pid, 0) would terminate the process on Windows
+
+    raw = _safe_read(pid_file)
+    return bool(raw and raw.strip().isdecimal() and psutil.pid_exists(int(raw)))
+
+
 def get_status(home: Optional[Path] = None) -> BgStatus:
     """Snapshot the background-work state from the state directory."""
     home = home or config.DEFAULT_CONFIG_DIR
@@ -107,6 +116,8 @@ def get_status(home: Optional[Path] = None) -> BgStatus:
         if contents is not None:
             status.rust_extension = "failed"
             status.rust_error = contents
+    elif _builder_running(state_dir / "bg.pid"):
+        status.rust_extension = "pending"  # the installer's builder is working on it
 
     # Legacy markers keep their original names. Versioned markers use fixed-size
     # lowercase hashes, avoiding reserved characters and case-fold collisions.

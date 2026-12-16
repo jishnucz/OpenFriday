@@ -26,6 +26,9 @@ from friday.intelligence.model_catalog import resolve_model_id_for_engine
 
 logger = logging.getLogger(__name__)
 
+# Set on every response from Friday's own server, so engine probes can tell it apart.
+FRIDAY_SERVER_HEADER = "X-Friday-Server"
+
 
 class _OpenAICompatibleEngine(AsyncHTTPEngineMixin, InferenceEngine):
     """Base for engines that serve the OpenAI ``/v1/chat/completions`` API."""
@@ -324,9 +327,17 @@ class _OpenAICompatibleEngine(AsyncHTTPEngineMixin, InferenceEngine):
         return [m["id"] for m in data.get("data", [])]
 
     def health(self) -> bool:
+        """True only for an OpenAI-style model list from this engine's server.
+
+        vLLM and Uzu default to port 8000, which is also Friday's own API, so a
+        bare 200 there (Friday's model list, or its web page) isn't the engine.
+        """
         try:
             resp = self._client.get(f"{self._api_prefix}/models", timeout=2.0)
-            return resp.status_code == 200
+            if resp.status_code != 200 or FRIDAY_SERVER_HEADER in resp.headers:
+                return False
+            body = resp.json()
+            return isinstance(body, dict) and isinstance(body.get("data"), list)
         except Exception as exc:
             logger.debug(
                 "%s health check failed at %s: %s",

@@ -227,3 +227,28 @@ def test_refused_cloud_is_skipped_for_a_while(monkeypatch):
     )  # after the minute: try the cloud again
     friday_brain._chat([{"role": "user", "content": "hi"}], tools=False)
     assert len(tries) == 2
+
+
+def test_local_only_mode_names_ollama_not_the_cloud(tmp_path, monkeypatch):
+    """Settings -> Local only never asks the cloud, so the error mustn't blame it."""
+    pytest.importorskip("fastapi")
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setattr(friday_safety, "DB_PATH", tmp_path / "friday.db")
+
+    def ollama_down(*args, **kwargs):
+        raise httpx.ConnectError("connection refused")
+
+    monkeypatch.setattr(friday_brain._LOOP, "post", ollama_down)
+    monkeypatch.setattr(friday_brain._LOOP, "stream", ollama_down)
+    app = FastAPI()
+    app.include_router(friday_brain.friday_router)
+    with TestClient(app, base_url="http://127.0.0.1") as http:
+        body = {"messages": [{"role": "user", "content": "Why is the sky blue?"}]}
+        reply = http.post("/v1/friday/local", json=body)
+    assert reply.text == "I can't reach Ollama on this PC. Start Ollama and try again."
+    # The cloud-first fallback keeps its wording: there, both were tried.
+    assert (
+        "cloud" in friday_brain._local([{"role": "user", "content": "hi"}])["content"]
+    )

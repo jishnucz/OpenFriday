@@ -23,6 +23,10 @@ processing happens on your local machine — the app connects to the backend you
 
 ### Download
 
+!!! warning "Installers not published yet"
+
+    Open Friday has no published release yet, so the download links below will not work until the first release. On Windows, use `Setup Friday.cmd` as described in [Set up Friday](getting-started/voice-assistant.md), or build the app from source.
+
 | Platform | Download | Notes |
 |----------|----------|-------|
 | macOS (Universal) | [:material-download: **Friday.dmg**](https://github.com/jishnucz/OpenFriday/releases/latest/download/Friday_universal.dmg) | Apple Silicon + Intel |

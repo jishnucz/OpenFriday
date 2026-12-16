@@ -43,7 +43,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '22.22'  # the minimum in frontend/package.json "engines"
 
       - name: Use the reviewed npm toolchain
         run: npm install --global npm@11.19.0
@@ -140,7 +140,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '22.22'  # the minimum in frontend/package.json "engines"
 
       - name: Use the reviewed npm toolchain
         run: npm install --global npm@11.19.0
@@ -393,7 +393,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '22.22'  # the minimum in frontend/package.json "engines"
 
       - name: Use the reviewed npm toolchain
         run: npm install --global npm@11.19.0

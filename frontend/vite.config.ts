@@ -47,6 +47,10 @@ export default defineConfig({
     emptyOutDir: true,
     // Preserve the Vite 6 browser baseline for existing desktop webviews.
     target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+    // Emit fonts as files: an inlined data: font (KaTeX_Size3 is under the 4 KB
+    // default) is blocked by the server's Content-Security-Policy.
+    assetsInlineLimit: (filePath: string) =>
+      /\.(woff2?|ttf|otf|eot)$/i.test(filePath) ? false : undefined,
     rolldownOptions: {
       output: {
         codeSplitting: {

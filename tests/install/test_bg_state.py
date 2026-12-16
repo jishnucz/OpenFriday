@@ -34,9 +34,9 @@ def test_get_status_rust_importable_supersedes_failed_marker(
 
 
 def test_get_status_empty(tmp_openjarvis_home: Path) -> None:
-    """No state files = everything 'pending'."""
+    """No state files and no running builder = the optional extension is absent."""
     s = _bg_state.get_status()
-    assert s.rust_extension == "pending"
+    assert s.rust_extension == "absent"
     assert s.models == {}
 
 
@@ -193,4 +193,23 @@ def test_get_status_handles_deleted_file_race(tmp_openjarvis_home: Path) -> None
     f.unlink()  # simulate race
     # No assertion error expected
     s = _bg_state.get_status()
-    assert s.rust_extension == "pending"
+    assert s.rust_extension == "absent"
+
+
+def test_get_status_pending_only_while_the_builder_runs(
+    tmp_openjarvis_home: Path,
+) -> None:
+    """ "building" needs evidence: bg-orchestrator's pid file naming a live process."""
+    import os
+
+    pid_file = tmp_openjarvis_home / ".state" / "bg.pid"
+    pid_file.write_text(str(os.getpid()))
+    assert _bg_state.get_status().rust_extension == "pending"
+    pid_file.write_text("999999999")  # stale: the builder is gone
+    assert _bg_state.get_status().rust_extension == "absent"
+    pid_file.write_text("not a pid")
+    assert _bg_state.get_status().rust_extension == "absent"
+
+
+def test_absent_extension_does_not_block_all_ready(tmp_openjarvis_home: Path) -> None:
+    assert _bg_state.get_status().all_ready() is True

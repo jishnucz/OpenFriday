@@ -24,6 +24,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 
+from friday.server.life_tools import DATE_WORDS
+
 
 def _brain():
     """friday_brain imports this module, so reach back into it only at call time."""
@@ -322,11 +324,7 @@ def _days_until(m: re.Match[str]) -> str | None:
             break
         if target is None:
             return None
-    if (
-        target < today
-        and raw in _HOLIDAYS
-        or (target < today and not re.search(r"\d{4}", raw))
-    ):
+    if target < today and (raw in _HOLIDAYS or not re.search(r"\d{4}", raw)):
         target = target.replace(year=today.year + 1)  # the next one
     days = (target - today).days
     label = said
@@ -680,7 +678,7 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
     (
         re.compile(
             r"(?:add|create|new) (?:a )?(?:task|to-?do)s?[.:,]? (?:to )?(?P<t>.+?)"
-            rf"(?: due (?P<d>{_DUE}))?"
+            rf"(?: due (?P<d>{_DUE}|yesterday|{DATE_WORDS}))?"
             r"|add (?P<t2>.+?) to my (?:tasks|task list|to-?do list)",
             re.I,
         ),
@@ -695,7 +693,8 @@ _INSTANT: list[tuple[re.Pattern[str], Any]] = [
     ),
     (
         re.compile(
-            rf"(?:move|reschedule|postpone|defer) task (?:#|number )?(\d{{1,9}}) (?:to|until|for) ({_DUE})",
+            # Any date text: the tool validates it, so a bad date never reaches the model.
+            r"(?:move|reschedule|postpone|defer) task (?:#|number )?(\d{1,9}) (?:to|until|for) (.+)",
             re.I,
         ),
         lambda m: ("reschedule_task", {"id": int(m[1]), "due": m[2]}),
