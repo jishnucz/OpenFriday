@@ -167,7 +167,29 @@ To use only the local model, select **Settings → Local only** in the dashboard
 
 ### Cloud models (optional)
 
-Cloud models go through [OmniRoute](https://github.com/cheaper-inference/OmniRoute), a local OpenAI-compatible gateway that falls back between providers.
+Without a cloud model, Friday answers with the local Ollama model. A cloud model is faster and stronger. There are two ways to add one.
+
+**One provider, directly.** Add two lines to the [settings file](#settings-file) and restart Friday:
+
+```ini
+FRIDAY_PROVIDER=gemini
+GEMINI_API_KEY=your-key
+```
+
+| `FRIDAY_PROVIDER` | Key name | Default model |
+|---|---|---|
+| `gemini` | `GEMINI_API_KEY` ([Google AI Studio](https://aistudio.google.com/apikey)) | `gemini-3.8-flash` |
+| `openai` | `OPENAI_API_KEY` | `gpt-6-luna` |
+| `claude` | `ANTHROPIC_API_KEY` | `claude-haiku-5-5` |
+| `glm` | `ZAI_API_KEY` ([Z.ai](https://z.ai)) | `glm-5.3-flash` |
+| `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` |
+| `openrouter` | `OPENROUTER_API_KEY` | `nvidia/nemotron-3.5-lightning:free` |
+| `nvidia` | `NVIDIA_API_KEY` | `nvidia/nemotron-3.5-lightning-30b-a3b` |
+| `custom` | `FRIDAY_API_KEY`, plus `FRIDAY_API_BASE=https://.../v1` | set `FRIDAY_BRAIN_MODEL` |
+
+`custom` covers any other OpenAI-compatible service, such as Groq, Mistral or LM Studio. `FRIDAY_BRAIN_MODEL` picks a different model from your provider. If the provider fails or the key is missing, Friday answers with the local Ollama model and logs the reason in `server.log`.
+
+**Several providers with failover, through OmniRoute.** [OmniRoute](https://github.com/cheaper-inference/OmniRoute) is a local OpenAI-compatible gateway that falls back between providers. It is used when `FRIDAY_PROVIDER` is not set.
 
 1. **Get one or both API keys.** Both providers offer free, rate-limited tiers.
    - NVIDIA: at [build.nvidia.com](https://build.nvidia.com), open a Nemotron model and choose **Get API Key**. The key starts with `nvapi-`.
@@ -189,7 +211,9 @@ Cloud models go through [OmniRoute](https://github.com/cheaper-inference/OmniRou
 Friday reads `~/.openjarvis/cloud-keys.env` (on Windows, `C:\Users\<you>\.openjarvis\cloud-keys.env`) at start-up. The file is outside the repository and its values are never logged.
 
 ```ini
-# Cloud models (optional)
+# Cloud models (optional): a provider directly, or keys for OmniRoute
+# FRIDAY_PROVIDER=gemini
+# GEMINI_API_KEY=
 NVIDIA_API_KEY=
 OPENROUTER_API_KEY=
 
@@ -207,6 +231,7 @@ FRIDAY_GITHUB_TOKEN=             # needs the "notifications" scope
 
 # Tuning
 FRIDAY_MEETING_ALERT_MIN=5
+# FRIDAY_STT_HOTWORDS=Anjali, Kochi   # names the desktop voice often mishears
 # OMNIROUTE_LOCAL_FALLBACK=qwen3.5:2b
 ```
 

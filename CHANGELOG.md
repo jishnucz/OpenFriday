@@ -22,6 +22,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **Today planner** in the dashboard.
 - **Always-on startup:** Friday starts at sign-in and listens about a minute
   later.
+- **Cloud models without OmniRoute:** `FRIDAY_PROVIDER` (gemini, openai,
+  claude, glm, deepseek, openrouter, nvidia or any OpenAI-compatible
+  `custom` service) and its key send the brain straight to that provider,
+  with Ollama as the fallback. Ported from Open Ultron.
+- `FRIDAY_STT_HOTWORDS` for names the desktop voice often mishears.
 - `SECURITY.md` and Friday-specific issue templates.
 
 ### Changed
@@ -31,6 +36,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Setup requires Node.js 22.22 or newer and stops with a clear message on
   older versions instead of building with warnings.
 - Vite 8.3.8 (GHSA-p4f5-76q4-ffq7).
+- The voice brain uses the first combo in `OMNIROUTE_MODELS`, as the
+  documentation says, instead of always `friday-free`.
+
+### Removed
+
+- 13 frontend files that nothing imported (about 4,000 lines), as in Open
+  Ultron.
 
 ### Fixed
 

@@ -81,9 +81,20 @@ uv run friday init --engine ollama --no-download --no-analytics --force
 
 ---
 
-## 4. Optional: configure OmniRoute free cloud routing
+## 4. Optional: add a cloud model
 
-If you want faster cloud responses with automatic local Ollama fallback:
+A cloud model answers faster than the local model. If it fails, Friday falls back to local Ollama.
+
+**One provider, directly.** Create `~/.openjarvis/cloud-keys.env` (Windows: `%USERPROFILE%\.openjarvis\cloud-keys.env`) outside the repository, add the provider and its key, and restart Friday:
+
+```ini
+FRIDAY_PROVIDER=gemini
+GEMINI_API_KEY=your-key
+```
+
+Supported values are `gemini`, `openai`, `claude`, `glm`, `deepseek`, `openrouter`, `nvidia` and `custom` (any OpenAI-compatible service; also set `FRIDAY_API_BASE` and `FRIDAY_API_KEY`). `FRIDAY_BRAIN_MODEL` picks a different model. The key names and default models are listed in the [README](https://github.com/jishnucz/OpenFriday#cloud-models-optional).
+
+**Several providers with failover, through OmniRoute.** Leave `FRIDAY_PROVIDER` unset and:
 
 1. Install OmniRoute and bind it to loopback only (`127.0.0.1:20128`):
 

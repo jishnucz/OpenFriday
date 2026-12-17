@@ -180,7 +180,9 @@ def ensure_services() -> None:
 
 
 def _uses_local_omniroute() -> bool:
-    """False when OMNIROUTE_URL points somewhere else than the local OmniRoute."""
+    """False when OMNIROUTE_URL points elsewhere or FRIDAY_PROVIDER skips OmniRoute."""
+    if os.environ.get("FRIDAY_PROVIDER", "").strip():
+        return False
     url = urlparse(os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128"))
     return url.hostname in ("127.0.0.1", "localhost", "::1") and url.port == 20128
 
@@ -696,6 +698,8 @@ class Ears:
             beam_size=5,
             vad_filter=True,
             initial_prompt=_STT_HINTS,
+            # Names Whisper mishears (contacts, places), e.g. FRIDAY_STT_HOTWORDS=Anjali, Kochi
+            hotwords=os.environ.get("FRIDAY_STT_HOTWORDS", "").strip() or None,
         )
         text = " ".join(seg.text for seg in segs).strip()
         text = _WAKE_PREFIX.sub("", text).strip()

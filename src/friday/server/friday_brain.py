@@ -62,7 +62,41 @@ def _load_key_file() -> None:
 _load_key_file()
 
 OMNIROUTE = os.environ.get("OMNIROUTE_URL", "http://127.0.0.1:20128").rstrip("/")
-CLOUD_MODEL = "friday-free"
+
+
+def _combo() -> str:
+    """The OmniRoute combo: the first name in OMNIROUTE_MODELS, as the engine layer reads it."""
+    return os.environ.get("OMNIROUTE_MODELS", "").split(",")[0].strip() or "friday-free"
+
+
+CLOUD_MODEL = _combo()
+# Any OpenAI-compatible provider instead of OmniRoute: FRIDAY_PROVIDER=gemini and its key in
+# cloud-keys.env; FRIDAY_BRAIN_MODEL picks another model. Ported from Open Ultron 0e25277.
+# shortcut: one provider at a time; failover across providers still needs OmniRoute.
+PROVIDERS = {  # name: (OpenAI-compatible base URL, key name, default model)
+    # Defaults as checked upstream on 2026-12-16; FRIDAY_BRAIN_MODEL overrides them.
+    "openai": ("https://api.openai.com/v1", "OPENAI_API_KEY", "gpt-6-luna"),
+    "gemini": (
+        "https://generativelanguage.googleapis.com/v1beta/openai",
+        "GEMINI_API_KEY",
+        "gemini-3.8-flash",
+    ),
+    "claude": ("https://api.anthropic.com/v1", "ANTHROPIC_API_KEY", "claude-haiku-5-5"),
+    "glm": ("https://api.z.ai/api/paas/v4", "ZAI_API_KEY", "glm-5.3-flash"),
+    "deepseek": ("https://api.deepseek.com/v1", "DEEPSEEK_API_KEY", "deepseek-chat"),
+    "openrouter": (
+        "https://openrouter.ai/api/v1",
+        "OPENROUTER_API_KEY",
+        "nvidia/nemotron-3.5-lightning:free",
+    ),
+    "nvidia": (
+        "https://integrate.api.nvidia.com/v1",
+        "NVIDIA_API_KEY",
+        "nvidia/nemotron-3.5-lightning-30b-a3b",
+    ),
+    "custom": ("", "FRIDAY_API_KEY", ""),  # any other: set FRIDAY_API_BASE too
+}
+_PROVIDER_TIMEOUT = httpx.Timeout(60, connect=5)  # TLS over the internet, not loopback
 LOCAL_URL = ollama_url()
 # A refused connect takes ~3.5 s on Windows, paid on every tool round. So connect fast,
 # and after a refusal skip the cloud for a while instead of retrying each round.
@@ -77,6 +111,28 @@ _cloud_down_until = 0.0
 def _check_cloud() -> None:
     if time.monotonic() < _cloud_down_until:
         raise ConnectionError("cloud brain unreachable a moment ago")
+
+
+def _endpoint() -> tuple[httpx.Client, str, dict[str, str], str]:
+    """(client, chat URL, headers, model): OmniRoute, or the FRIDAY_PROVIDER provider.
+
+    Raises ValueError for a misconfigured provider, so the caller goes to Ollama
+    without a pointless request (or a silent detour through OmniRoute)."""
+    name = os.environ.get("FRIDAY_PROVIDER", "").strip().lower()
+    if not name:
+        return _LOOP, f"{OMNIROUTE}/v1/chat/completions", {}, CLOUD_MODEL
+    if name not in PROVIDERS:
+        raise ValueError(f"unknown FRIDAY_PROVIDER {name!r}")
+    base, key_name, default = PROVIDERS[name]
+    base = os.environ.get("FRIDAY_API_BASE", base).strip().rstrip("/")
+    key = os.environ.get(key_name, "").strip()
+    model = os.environ.get("FRIDAY_BRAIN_MODEL", "").strip() or default
+    if not (base and key and model):
+        raise ValueError(
+            f"FRIDAY_PROVIDER={name} needs {key_name}, a base URL and a model"
+        )
+    # _WEB, not _LOOP: remote HTTPS should honour the user's proxy settings.
+    return _WEB, f"{base}/chat/completions", {"Authorization": f"Bearer {key}"}, model
 
 
 def _cloud_failed(exc: Exception) -> None:
@@ -599,18 +655,19 @@ def _local(
 
 def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
     """One non-streamed completion: cloud combo first, local model as backup."""
-    body: dict[str, Any] = {
-        "model": CLOUD_MODEL,
-        "messages": messages,
-        "max_tokens": 700,
-        "reasoning_effort": "none",
-    }
-    if tools:
-        body["tools"] = _tools()
     try:
+        client, url, headers, model = _endpoint()
+        body: dict[str, Any] = {"model": model, "messages": messages, "max_tokens": 700}
+        if not headers:  # OmniRoute only: some providers reject reasoning_effort
+            body["reasoning_effort"] = "none"
+        if tools:
+            body["tools"] = _tools()
         _check_cloud()
-        r = _LOOP.post(
-            f"{OMNIROUTE}/v1/chat/completions", json=body, timeout=_CLOUD_TIMEOUT
+        r = client.post(
+            url,
+            json=body,
+            headers=headers,
+            timeout=_PROVIDER_TIMEOUT if headers else _CLOUD_TIMEOUT,
         )
         r.raise_for_status()
         return r.json()["choices"][0]["message"]
@@ -623,22 +680,25 @@ def _chat(messages: list[dict[str, Any]], tools: bool) -> dict[str, Any]:
 def _chat_stream(messages: list[dict[str, Any]]):  # -> Generator[str, None, dict]
     """Streamed completion with tools: yields text deltas, returns the full
     message (content + tool_calls). Local model if the cloud fails first."""
-    body = {
-        "model": CLOUD_MODEL,
-        "messages": messages,
-        "max_tokens": 700,
-        "reasoning_effort": "none",
-        "stream": True,
-        "tools": _tools(),
-    }
     content, calls = "", {}
     try:
+        client, url, headers, model = _endpoint()
+        body = {
+            "model": model,
+            "messages": messages,
+            "max_tokens": 700,
+            "stream": True,
+            "tools": _tools(),
+        }
+        if not headers:  # OmniRoute only: some providers reject reasoning_effort
+            body["reasoning_effort"] = "none"
         _check_cloud()
-        with _LOOP.stream(
+        with client.stream(
             "POST",
-            f"{OMNIROUTE}/v1/chat/completions",
+            url,
             json=body,
-            timeout=_CLOUD_TIMEOUT,
+            headers=headers,
+            timeout=_PROVIDER_TIMEOUT if headers else _CLOUD_TIMEOUT,
         ) as r:
             r.raise_for_status()
             for line in r.iter_lines():

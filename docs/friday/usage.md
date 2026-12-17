@@ -59,7 +59,9 @@ Ask “What can you do?” for the full list of commands.
 Friday reads `~/.openjarvis/cloud-keys.env` (on Windows, `C:\Users\<you>\.openjarvis\cloud-keys.env`) at start-up. The file is outside the repository and its values are never logged.
 
 ```ini
-# Cloud models (optional)
+# Cloud models (optional): a provider directly, or keys for OmniRoute
+# FRIDAY_PROVIDER=gemini
+# GEMINI_API_KEY=
 NVIDIA_API_KEY=
 OPENROUTER_API_KEY=
 
@@ -77,10 +79,11 @@ FRIDAY_GITHUB_TOKEN=             # needs the "notifications" scope
 
 # Tuning
 FRIDAY_MEETING_ALERT_MIN=5
+# FRIDAY_STT_HOTWORDS=Anjali, Kochi   # names the desktop voice often mishears
 # OMNIROUTE_LOCAL_FALLBACK=qwen3.5:2b
 ```
 
-Friday uses the first installed model from `qwen3.5:2b`, `qwen3.5:4b`, `qwen3:4b` and `qwen3:1.7b`. To choose one, set `OMNIROUTE_LOCAL_FALLBACK`, and `FRIDAY_VISION_MODEL` for screen reading. To use only the local model, select **Settings → Local only** in the dashboard. Cloud models are set up through OmniRoute, as described in the [setup guide](../getting-started/voice-assistant.md#4-optional-configure-omniroute-free-cloud-routing).
+Friday uses the first installed model from `qwen3.5:2b`, `qwen3.5:4b`, `qwen3:4b` and `qwen3:1.7b`. To choose one, set `OMNIROUTE_LOCAL_FALLBACK`, and `FRIDAY_VISION_MODEL` for screen reading. To use only the local model, select **Settings → Local only** in the dashboard. To add a cloud model, either set `FRIDAY_PROVIDER` and that provider's key, or use OmniRoute, as described in the [setup guide](../getting-started/voice-assistant.md#4-optional-add-a-cloud-model).
 
 ## Troubleshooting
 

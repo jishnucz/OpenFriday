@@ -19,8 +19,15 @@ friday_desktop = pytest.importorskip("friday.friday_desktop")
     ],
 )
 def test_uses_local_omniroute(monkeypatch, url, expected):
+    monkeypatch.delenv("FRIDAY_PROVIDER", raising=False)
     if url is None:
         monkeypatch.delenv("OMNIROUTE_URL", raising=False)
     else:
         monkeypatch.setenv("OMNIROUTE_URL", url)
     assert friday_desktop._uses_local_omniroute() is expected
+
+
+def test_a_direct_provider_skips_omniroute(monkeypatch):
+    monkeypatch.delenv("OMNIROUTE_URL", raising=False)
+    monkeypatch.setenv("FRIDAY_PROVIDER", "gemini")
+    assert friday_desktop._uses_local_omniroute() is False
