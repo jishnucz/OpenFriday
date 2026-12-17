@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting a bug! Please fill out the information below to help us investigate.
+        Thank you for reporting a bug. Please do not paste API keys, email addresses or other personal data; remove them from logs first.
   - type: textarea
     id: description
     attributes:
@@ -13,14 +13,29 @@ body:
       description: A clear description of what the bug is.
     validations:
       required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did it happen?
+      options:
+        - Voice (wake word, speech, spoken replies)
+        - Dashboard (web HUD)
+        - Instant command (time, tasks, reminders, notes...)
+        - AI answer (cloud or Ollama)
+        - Setup or startup
+        - Command line (friday ...)
+        - Framework (agents, engines, evals)
+        - Other
+    validations:
+      required: true
   - type: textarea
     id: steps
     attributes:
       label: Steps to Reproduce
-      description: Steps to reproduce the behavior.
+      description: What you said or typed, and what you clicked.
       placeholder: |
-        1. Run `friday ask "..."`
-        2. See error...
+        1. Say "Hey Friday, add task submit report due Friday"
+        2. Friday replies ...
     validations:
       required: true
   - type: textarea
@@ -37,59 +52,41 @@ body:
       description: What actually happened.
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: Friday version
+      description: Output of `friday --version`, or the commit from `git rev-parse --short HEAD`.
+    validations:
+      required: true
   - type: dropdown
     id: os
     attributes:
       label: Operating System
       options:
+        - Windows 11
+        - Windows 10
         - Linux
         - macOS
-        - Windows
-    validations:
-      required: true
-  - type: dropdown
-    id: python
-    attributes:
-      label: Python Version
-      options:
-        - "3.10"
-        - "3.11"
-        - "3.12"
-        - "3.13"
-    validations:
-      required: true
-  - type: dropdown
-    id: hardware
-    attributes:
-      label: Hardware
-      options:
-        - NVIDIA GPU
-        - AMD GPU
-        - Apple Silicon
-        - CPU only
     validations:
       required: true
   - type: dropdown
     id: engine
     attributes:
-      label: Engine
-      description: Which inference engine are you using?
+      label: Model backend
       options:
-        - Ollama
-        - vLLM
-        - llama.cpp
-        - SGLang
-        - MLX
-        - Cloud (OpenAI/Anthropic/Google)
-        - LiteLLM
-        - Other
+        - Local Ollama
+        - Cloud through OmniRoute
+        - Other engine (vLLM, llama.cpp, LM Studio...)
+        - Not relevant
     validations:
       required: false
   - type: textarea
     id: logs
     attributes:
-      label: Logs / Traceback
-      description: Paste any relevant logs or traceback here.
+      label: Logs
+      description: |
+        Relevant lines from `~/.openjarvis/server.log` or `~/.openjarvis/desktop.log`, and the output of `friday doctor`. Remove keys and personal data first.
       render: shell
     validations:
       required: false

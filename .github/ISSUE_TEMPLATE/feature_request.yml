@@ -26,6 +26,7 @@ body:
       label: Primitive Area
       description: Which part of Friday does this touch?
       options:
+        - Voice assistant (commands, wake word, HUD)
         - Intelligence
         - Engine
         - Agent

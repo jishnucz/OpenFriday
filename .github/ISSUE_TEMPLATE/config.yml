@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Ask a Question
-    url: https://github.com/jishnucz/OpenFriday/discussions
-    about: Use Discussions for questions and help
+  - name: Documentation
+    url: https://jishnucz.github.io/OpenFriday/
+    about: Setup, commands and troubleshooting for Open Friday
+  - name: Report a security vulnerability
+    url: https://github.com/jishnucz/OpenFriday/security/advisories/new
+    about: Report vulnerabilities privately, not in a public issue

@@ -1,12 +1,50 @@
 # Changelog
 
-All notable changes to Ultron are documented in this file.
+All notable changes to Open Friday are documented in this file. Open Friday
+continues Open Ultron; entries for 1.1.0 and earlier are Open Ultron releases.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
 ## [Unreleased]
+
+### Added
+
+- **Open Friday.** Open Ultron rebranded as Friday, with the en-GB voice, the
+  gold dashboard and a "Hey Friday" wake word that opens and focuses the HUD.
+- **Instant commands** answered without a model call: time, timers, maths,
+  unit conversion, weather, time in a city, days until a date, definitions,
+  spelling, "is X down", speed test, my IP, on this day, and help.
+- **Life tools:** tasks with due dates, expenses with CSV export, habits,
+  notes, weekly review, meeting alerts, parcels, GitHub notifications and
+  snooze. One-off and repeating reminders and a morning brief.
+- **Today planner** in the dashboard.
+- **Always-on startup:** Friday starts at sign-in and listens about a minute
+  later.
+- `SECURITY.md` and Friday-specific issue templates.
+
+### Changed
+
+- Local Ollama replies are faster: loopback calls reuse one HTTP client, and
+  the cloud is skipped for 5 minutes after a refused connection.
+- Setup requires Node.js 22.22 or newer and stops with a clear message on
+  older versions instead of building with warnings.
+- Vite 8.3.8 (GHSA-p4f5-76q4-ffq7).
+
+### Fixed
+
+- Impossible or past due dates (31 February, "blursday") are rejected and
+  leave the task unchanged.
+- `friday doctor` no longer reports Friday's own server as a reachable engine,
+  and reports a missing Rust extension as optional.
+- Local-only mode says "I can't reach Ollama" instead of failing silently.
+- Dashboard fonts load as files, so KaTeX maths renders under the CSP.
+- Rust agents no longer panic with "no reactor running" when created from
+  Python, and honour the `host` argument (ported from OpenJarvis dc9b57a).
+- Upstream fixes from OpenJarvis and Open Ultron, including filesystem
+  allowlists, shell execution through subprocess, prompt-injection scanning of
+  skills, and dependency security floors.
 
 ## [1.1.0] - 2026-12-14 · Neural orb
 

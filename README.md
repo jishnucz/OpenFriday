@@ -310,7 +310,7 @@ Logs are in `~/.openjarvis/desktop.log` (desktop app) and `~/.openjarvis/server.
 - **Approvals.** Actions such as sending email or shutting down need confirmation. A write tool runs only when you asked for it in your own words, so text inside an email or a web page cannot trigger it.
 - **Network exposure.** The server checks Host and Origin headers and binds to loopback. Run it on a trusted PC.
 
-The full assessment is in [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). To report a vulnerability, open a private security advisory on GitHub rather than a public issue.
+The full assessment is in [SECURITY-ASSESSMENT.md](SECURITY-ASSESSMENT.md). To report a vulnerability, follow [SECURITY.md](SECURITY.md) rather than opening a public issue.
 
 ## Development
 

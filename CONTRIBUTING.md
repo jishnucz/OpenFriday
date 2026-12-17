@@ -217,5 +217,5 @@ This project follows the [Contributor Covenant Code of Conduct](CODE_OF_CONDUCT.
 
 ## Questions?
 
-- Open a [Discussion](https://github.com/jishnucz/OpenFriday/discussions) for questions and help
+- Open an [issue](https://github.com/jishnucz/OpenFriday/issues/new/choose) for bugs, questions and ideas
 - Check the [documentation](https://jishnucz.github.io/OpenFriday/) for guides and API reference
